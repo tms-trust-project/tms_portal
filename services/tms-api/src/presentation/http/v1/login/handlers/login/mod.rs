@@ -8,8 +8,6 @@ use axum::http::StatusCode;
 use axum::http::header::LOCATION;
 use axum_extra::extract::CookieJar;
 use axum_extra::extract::cookie::Cookie;
-use base64::Engine;
-use base64::prelude::BASE64_STANDARD;
 use log::warn;
 use tms_lib::utils::oauth_utils::generate_nonce;
 use tms_lib::utils::service_error::ServiceError;
@@ -182,10 +180,9 @@ async fn start_login(
             .secure(configuration.http_config.uses_https()),
     );
 
-    let mut headers = HashMap::from([(LOCATION.to_string(), location.to_string())]);
-    let creds = format!("{}:{}", idp.client_id, idp.client_secret);
-    let authorization = format!("Basic {}", BASE64_STANDARD.encode(&creds));
-    headers.insert("Authorization".to_string(), authorization);
+    // This response goes to the browser, so it must not carry the idp's client secret.  The
+    // secret is only sent server to server, when the code is exchanged for a token.
+    let headers = HashMap::from([(LOCATION.to_string(), location.to_string())]);
 
     Ok(Ok((
         updated_jar,
