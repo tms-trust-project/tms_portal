@@ -18,7 +18,7 @@ cargo build ( or cargo build --release )
 
 ## Setup the database
 ```
-./setupTmsPortalPg.sh (or if you want use a custom port ./setupTmsPortalPg.sh -p <portnum>)
+scripts/setupTmsPortalPg.sh (or if you want use a custom port scripts/setupTmsPortalPg.sh -p <portnum>)
 ```
 
 ## Build the UI (only if you want to run the UI locally)
@@ -31,20 +31,22 @@ pnpm install
 REDIRECT_URI=http://localhost:8080/ pnpm build
 ```
 or, without node/pnpm installed, build it in docker (`REDIRECT_URI` defaults to
-`http://localhost:8080/`):
+`http://localhost:8080/`; the `ui` component's `run` command in `stack.yaml` does the same):
 ```
-./setupClient.sh
-REDIRECT_URI=https://<portal host>/ ./setupClient.sh
+scripts/setupClient.sh
+REDIRECT_URI=https://<portal host>/ scripts/setupClient.sh
 ```
 
 The portal serves the UI from `dist/` in its working directory.  If you're running from the
 top level of the git repo, create a symlink:
 `ln -s ./client/dist/ ./dist`
 
-The portal's docker image builds the UI itself; pass the url as a build arg
-(`./buildTmsPortal.sh` defaults it to `http://localhost:8080/`):
+The portal's docker image builds the UI itself; pass the url as a build arg.  The `api`
+component's `build` command in `stack.yaml` defaults it to `http://localhost:8080/`, and its
+`load` command loads the image into minikube (it skips the load when minikube isn't installed):
 ```
-REDIRECT_URI=https://<portal host>/ ./buildTmsPortal.sh
+docker build -f services/tms-api/Dockerfile -t tapis/tms-api:local \
+  --build-arg SERVICE_NAME=tms-api --build-arg REDIRECT_URI=https://<portal host>/ .
 ```
 
 ## Create the schema
