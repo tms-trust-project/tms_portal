@@ -13,6 +13,6 @@ kubectl apply -f secrets.yml
 #kubectl rollout status deployment/tms-postgres --timeout=5m
 
 # Start tms portal
-cd "$here/tms-portal/"
+cd "$here/tms-api/"
 ./burnup.sh
-kubectl rollout status deployment/tms-portal --timeout=5m
+kubectl rollout status deployment/tms-api --timeout=5m
