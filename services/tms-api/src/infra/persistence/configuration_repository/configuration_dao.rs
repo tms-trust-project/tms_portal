@@ -1,7 +1,9 @@
-use anyhow::{anyhow, Error};
+use crate::obj_model::configuration::{
+    DelegationPolicyConfig, HttpConfig, JwtConfig, OAuthConfig, RuntimeConfig, StateKey,
+};
+use anyhow::{Error, anyhow};
 use sqlx::postgres::PgRow;
-use sqlx::{query, PgTransaction, Row};
-use crate::obj_model::configuration::{DelegationPolicyConfig, HttpConfig, JwtConfig, OAuthConfig, RuntimeConfig, StateKey};
+use sqlx::{PgTransaction, Row, query};
 const CONFIG_NAME_STATE_KEY: &str = "state_key";
 const CONFIG_NAME_HTTP_CONFIG: &str = "http_config";
 const CONFIG_NAME_OAUTH_CONFIG: &str = "oauth_config";
@@ -80,11 +82,14 @@ pub async fn db_get_runtime_config(tx: &mut PgTransaction<'_>) -> anyhow::Result
         .await?;
     RuntimeConfig::try_from(&row)
 }
-pub async fn db_get_delegation_policy_config(tx: &mut PgTransaction<'_>) -> anyhow::Result<DelegationPolicyConfig> {
+pub async fn db_get_delegation_policy_config(
+    tx: &mut PgTransaction<'_>,
+) -> anyhow::Result<DelegationPolicyConfig> {
     match query("select config_value from configuration where config_name = $1")
         .bind(CONFIG_NAME_DELEGATION_POLICY_CONFIG)
         .fetch_one(&mut **tx)
-        .await {
+        .await
+    {
         Ok(result) => DelegationPolicyConfig::try_from(&result),
         Err(sqlx::Error::RowNotFound) => Ok(DelegationPolicyConfig::default()),
         Err(error) => Err(anyhow!(error)),

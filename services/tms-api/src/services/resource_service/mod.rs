@@ -67,8 +67,7 @@ pub struct ResourceProviderAuthorizeInfo {
 }
 
 // TODO Refactor these methods into an application service
-pub struct ResourceService {
-}
+pub struct ResourceService {}
 
 pub async fn get_resource_providers(
     security_context: &SecurityContext,

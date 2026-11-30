@@ -15,7 +15,6 @@ Return a list of logon identity providers
 pub async fn list_identity_providers(
     State(AppState { login_service, .. }): State<AppState>,
 ) -> anyhow::Result<TmsResponse<HashSet<IdentityProvider>>, AppError> {
-
     let result = login_service.list_identity_providers().await?;
     Ok(TmsResponse::builder(StatusCode::OK)
         .entity(result.iter().map(IdentityProvider::from).collect())
