@@ -1,4 +1,5 @@
-vars: {}
+vars:
+  environment: local
 
 components:
   - name: api
@@ -10,6 +11,8 @@ components:
       build: "docker build -f {{ self.rootDir }}/Dockerfile -t tapis/tms-api:local --build-arg SERVICE_NAME=tms-api ."
       load: "minikube image load tapis/tms-api:local --overwrite"
       generate-spec: "cargo run -p tms-api --bin tms-api-openapi > specs/tms-api-openapi.yaml"
+      start: ./deploy/k8s/{{ vars.environment }}/tms-api/burnup.sh
+      stop: ./deploy/k8s/{{ vars.environment }}/tms-api/burndown.sh
 
   - name: db
     aliases:
@@ -19,7 +22,7 @@ components:
     rootDir: deploy/k8s/local/postgres
     commands:
       setup: "./scripts/setupTmsPortalPg.sh"
-      
+
   - name: ui
     aliases:
       - frontend
@@ -27,6 +30,12 @@ components:
     rootDir: client
     commands:
       run: "docker run -it -v \"$PWD/{{ self.rootDir }}:$PWD/{{ self.rootDir }}\" -w \"$PWD/{{ self.rootDir }}\" node:24 /bin/bash -c 'npm install -g pnpm && pnpm install && pnpm run build'"
+
+  - name: secrets
+    aliases: []
+    rootDir: "deploy/k8s"
+    commands:
+      create: kubectl apply -f {{ self.rootDir }}/{{ vars.environment }}/secrets.yml
 
 sequences:
   generate-specs:

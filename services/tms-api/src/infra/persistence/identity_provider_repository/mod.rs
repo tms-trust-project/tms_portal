@@ -128,8 +128,8 @@ impl TryFrom<&PgRow> for IdentityProvider {
         Ok(IdentityProvider {
             id: row.get("id"),
             name: row.get("name"),
-            client_id: row.get("client_id"),
-            client_secret: row.get("client_secret"),
+            client_id: row.get("oauth2_client_id"),
+            client_secret: row.get("oauth2_client_secret"),
             identity_redirect_url: row.get("identity_redirect_url"),
             oauth2_token_url: row.get("oauth2_token_url"),
             oauth2_jwks_url: row.get("oauth2_jwks_url"),
