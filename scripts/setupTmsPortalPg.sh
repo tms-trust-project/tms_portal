@@ -35,7 +35,7 @@ function usage() {
 }
 
 function announce() {
-  echo ---==== $@ ====---
+  echo ---==== "$@" ====---
 }
 
 while [[ $# -gt 0 ]]; do
@@ -80,7 +80,7 @@ export PG_PORT
 export PG_ADMIN_PASS
 
 announce "running docker compose up"
-docker compose -f ${SCRIPT_DIR}/docker-compose.yml up --wait
+docker compose -f ${SCRIPT_DIR}/../deploy/docker-compose.yml up --wait
 
 announce "pausing for startup"
 sleep 5

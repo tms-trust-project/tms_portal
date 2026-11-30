@@ -5,7 +5,7 @@ edition = "2024"
 default-run = "tms-api"
 
 [[bin]]
-name = "tms_portal_openapi"
+name = "tms-api-openapi"
 path = "src/bin/openapi.rs"
 
 [dependencies]

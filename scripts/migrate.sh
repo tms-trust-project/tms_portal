@@ -1,7 +1,8 @@
 #!/bin/bash
 #set -xv
 
-SCRIPT_DIR=$(dirname $0)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 DB_ROLE="tms"
 DB_PASSWORD="tms_password"
@@ -89,16 +90,16 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-MIGRATION_DIR=${SCRIPT_DIR}/migrations
+MIGRATION_DIR="${REPO_ROOT}/deploy/migrations"
 DB_URL=postgres://${DB_ROLE}:${DB_PASSWORD}@${DB_HOST}:${DB_PORT}/${DB_NAME}
 
 if [ ${USE_CACHE} -eq 0 ] ; then 
   #install sqlx command line util
-  cargo install sqlx-cli
+  cargo install sqlx-cli@0.8.6
 
   # make directory for migration files, and change to that directory
-  mkdir -p ${MIGRATION_DIR}
-  pushd ${MIGRATION_DIR}
+  mkdir -p "${MIGRATION_DIR}"
+  pushd "${MIGRATION_DIR}"
 
   # get the list of migration files (based on branch)
   MIGRATION_FILES=$(http https://api.github.com/repos/tms-trust-project/tms_server/contents/resources/migrations?ref=${TMS_SERVER_GIT_BRANCH} | jq .[].download_url -r)
@@ -115,4 +116,4 @@ fi
 
 #process the files in the migration directory
 echo dburl = ${DB_URL}
-sqlx migrate run --database-url $DB_URL --source ${MIGRATION_DIR}
+sqlx migrate run --database-url "${DB_URL}" --source "${MIGRATION_DIR}"

@@ -1,0 +1,40 @@
+vars: {}
+
+components:
+  - name: api
+    aliases: []
+    labels: []
+    rootDir: services/tms-api
+    commands:
+      test: "cargo test --manifest-path {{ self.rootDir }}/Cargo.toml"
+      build: "docker build -f {{ self.rootDir }}/Dockerfile -t tapis/tms-api:local --build-arg SERVICE_NAME=tms-api ."
+      load: "minikube image load tapis/tms-api:local --overwrite"
+      generate-spec: "cargo run -p tms-api --bin tms-api-openapi > specs/tms-api-openapi.yaml"
+
+  - name: db
+    aliases:
+      - pg
+      - postgres
+    labels: []
+    rootDir: deploy/k8s/local/postgres
+    commands:
+      setup: "./scripts/setupTmsPortalPg.sh"
+      
+  - name: ui
+    aliases:
+      - frontend
+    labels: []
+    rootDir: client
+    commands:
+      run: "docker run -it -v \"$PWD/{{ self.rootDir }}:$PWD/{{ self.rootDir }}\" -w \"$PWD/{{ self.rootDir }}\" node:24 /bin/bash -c 'npm install -g pnpm && pnpm install && pnpm run build'"
+
+sequences:
+  generate-specs:
+    callables:
+      - c.api.generate-spec
+  init-db:
+    callables:
+      - c.db.setup
+  init:
+    callables:
+      - s.init-db

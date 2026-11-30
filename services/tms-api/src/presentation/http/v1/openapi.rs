@@ -18,7 +18,7 @@ use super::institutions::handlers::{
 #[derive(OpenApi)]
 #[openapi(
     servers(
-        (url = "http://localhost:3000", description = "Local TMS Portal HTTP server"),
+        (url = "http://localhost:3000", description = "Local TMS API HTTP server"),
     ),
     paths(
         add_delegation,
@@ -32,6 +32,6 @@ use super::institutions::handlers::{
         list_institutions
     ),
     components(schemas()),
-    info(title = "TMS Portal", version="1.0.0")
+    info(title = "TMS API", version="1.0.0")
 )]
 pub struct ApiDoc;
