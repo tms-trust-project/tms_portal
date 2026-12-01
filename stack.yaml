@@ -1,5 +1,6 @@
 vars:
   environment: local
+  secrets-dir: $HOME/tms/secrets
 
 components:
   - name: api
@@ -21,7 +22,9 @@ components:
     labels: []
     rootDir: deploy/k8s/local/postgres
     commands:
+      start: "docker compose -f deploy/docker-compose.yml up --wait && sleep 5"
       setup: "./scripts/setupTmsPortalPg.sh"
+      seed: ./scripts/creatConfigData -v {{ vars.secrets-dir }}/vars.sh -o {{ vars.secrets-dir }}/tms-seed-data.sql
 
   - name: ui
     aliases:
@@ -38,12 +41,35 @@ components:
       create: kubectl apply -f {{ self.rootDir }}/{{ vars.environment }}/secrets.yml
 
 sequences:
+  cycle-api:
+    callables:
+      - c.api.stop
+      - c.api.build
+      - c.api.load
+      - c.api.start
+    continueOnError: true
+
+  init-api:
+    callables:
+      - c.api.build
+      - c.api.load
+      - c.api.start
+
   generate-specs:
     callables:
       - c.api.generate-spec
+      
   init-db:
     callables:
+      - c.db.start
       - c.db.setup
+      - c.db.seed
+      - c.db.migration
   init:
     callables:
+      - c.secrets.create
       - s.init-db
+      - s.init-api
+  test:
+    callables:
+      - c.api.test
