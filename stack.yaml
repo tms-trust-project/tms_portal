@@ -40,6 +40,8 @@ components:
       generate-spec: "cargo run -p tms-api --bin tms-api-openapi > specs/tms-api-openapi.yaml"
       start: ./deploy/k8s/{{ vars.environment }}/tms-api/burnup.sh
       stop: ./deploy/k8s/{{ vars.environment }}/tms-api/burndown.sh
+      logs: "kubectl logs deployment/tms-api"
+      watch: "kubectl logs deployment/tms-api -f"
 
   - name: db
     description: Starts, initializes, and seeds the local PostgreSQL database.

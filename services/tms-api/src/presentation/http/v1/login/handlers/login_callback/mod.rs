@@ -45,6 +45,7 @@ pub async fn login_callback(
     // redirect browser back to the post-login page (taken from state - validated in login step).
     let decoded_state: OAuth2State =
         decode_state(&app_state.config.state_key, &state_cookie.value().to_owned()).await?;
+
     let headers: HashMap<String, String> =
         HashMap::from_iter(vec![(LOCATION.to_string(), decoded_state.redirect_uri)]);
 
