@@ -1,6 +1,8 @@
 #!/bin/bash
 
-kubectl apply -f config-map.yml
-kubectl apply -f service.yml
-kubectl apply -f deploy.yml
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+kubectl apply -f "$SCRIPT_DIR/config-map.yml"
+kubectl apply -f "$SCRIPT_DIR/service.yml"
+kubectl apply -f "$SCRIPT_DIR/deploy.yml"
 
