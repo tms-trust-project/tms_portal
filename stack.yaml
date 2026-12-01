@@ -1,11 +1,10 @@
 vars:
   environment: local
-  secrets-dir: $HOME/tms/secrets
+  secrets-dir: "{{ env.HOME }}/tms/secrets"
   migrations-branch: M1-tables
 
 paths:
   tms-config-seed-vars-file: "{{ vars.secrets-dir }}/vars.sh"
-  tms-config-seed-output-file: "{{ vars.secrets-dir }}/vars.sh"
   secrets-dir: "{{ vars.secrets-dir }}"
 
 programs:
@@ -51,7 +50,7 @@ components:
     commands:
       start: "{{ programs.docker }} compose -f deploy/docker-compose.yml up --wait && sleep 5"
       setup: "./scripts/setupTmsPortalPg.sh"
-      seed: ./scripts/creatConfigData.sh -v {{ paths.tms-config-seed-vars-file }} -o {{ paths.tms-config-seed-output-file }}
+      seed: ./scripts/createConfigData.sh -v {{ paths.tms-config-seed-vars-file }} -o {{ paths.secrets-dir }}/output.sql
       migrate: ./scripts/migrate.sh -b {{ vars.migrations-branch }}
 
   - name: ui
