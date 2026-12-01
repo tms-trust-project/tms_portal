@@ -4,6 +4,7 @@ vars:
 
 components:
   - name: api
+    description: Builds, tests, documents, and deploys the TMS API.
     aliases: []
     labels: []
     rootDir: services/tms-api
@@ -16,6 +17,7 @@ components:
       stop: ./deploy/k8s/{{ vars.environment }}/tms-api/burndown.sh
 
   - name: db
+    description: Starts, initializes, and seeds the local PostgreSQL database.
     aliases:
       - pg
       - postgres
@@ -27,6 +29,7 @@ components:
       seed: ./scripts/creatConfigData -v {{ vars.secrets-dir }}/vars.sh -o {{ vars.secrets-dir }}/tms-seed-data.sql
 
   - name: ui
+    description: Builds the TMS Portal web client in a Node.js container.
     aliases:
       - frontend
     labels: []
@@ -35,6 +38,7 @@ components:
       run: "docker run -it -v \"$PWD/{{ self.rootDir }}:$PWD/{{ self.rootDir }}\" -w \"$PWD/{{ self.rootDir }}\" node:24 /bin/bash -c 'npm install -g pnpm && pnpm install && pnpm run build'"
 
   - name: secrets
+    description: Applies environment-specific Kubernetes secrets.
     aliases: []
     rootDir: "deploy/k8s"
     commands:
@@ -42,6 +46,7 @@ components:
 
 sequences:
   cycle-api:
+    description: Rebuilds, reloads, and restarts the local TMS API.
     callables:
       - c.api.stop
       - c.api.build
@@ -50,26 +55,31 @@ sequences:
     continueOnError: true
 
   init-api:
+    description: Builds, loads, and starts the local TMS API.
     callables:
       - c.api.build
       - c.api.load
       - c.api.start
 
   generate-specs:
+    description: Generates the OpenAPI specification from the API source.
     callables:
       - c.api.generate-spec
       
   init-db:
+    description: Starts, initializes, seeds, and migrates the local database.
     callables:
       - c.db.start
       - c.db.setup
       - c.db.seed
       - c.db.migration
   init:
+    description: Initializes secrets, the database, and the TMS API.
     callables:
       - c.secrets.create
       - s.init-db
       - s.init-api
   test:
+    description: Runs the TMS API test suite.
     callables:
       - c.api.test
