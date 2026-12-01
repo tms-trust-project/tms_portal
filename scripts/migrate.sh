@@ -41,7 +41,7 @@ function usage() {
 }
 
 function announce() {
-  echo ---==== $@ ====---
+  echo ---==== "$@" ====---
 }
 
 while [[ $# -gt 0 ]]; do

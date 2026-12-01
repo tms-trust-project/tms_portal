@@ -1,6 +1,7 @@
 vars:
   environment: local
   secrets-dir: "{{ env.HOME }}/tms/secrets"
+  db-seed-data-filename: output.sql
   migrations-branch: M1-tables
 
 paths:
@@ -39,6 +40,8 @@ components:
       generate-spec: "cargo run -p tms-api --bin tms-api-openapi > specs/tms-api-openapi.yaml"
       start: ./deploy/k8s/{{ vars.environment }}/tms-api/burnup.sh
       stop: ./deploy/k8s/{{ vars.environment }}/tms-api/burndown.sh
+      logs: "kubectl logs deployment/tms-api"
+      watch: "kubectl logs deployment/tms-api -f"
 
   - name: db
     description: Starts, initializes, and seeds the local PostgreSQL database.
@@ -50,7 +53,8 @@ components:
     commands:
       start: "{{ programs.docker }} compose -f deploy/docker-compose.yml up --wait && sleep 5"
       setup: "./scripts/setupTmsPortalPg.sh"
-      seed: ./scripts/createConfigData.sh -v {{ paths.tms-config-seed-vars-file }} -o {{ paths.secrets-dir }}/output.sql
+      create-data: ./scripts/createConfigData.sh -v {{ paths.tms-config-seed-vars-file }} -o {{ paths.secrets-dir }}/{{ vars.db-seed-data-filename }}
+      seed: cat {{ paths.secrets-dir }}/{{ vars.db-seed-data-filename }} | docker exec -i tms_portal_postgres psql -U tms tms_db
       migrate: ./scripts/migrate.sh -b {{ vars.migrations-branch }}
 
   - name: ui
@@ -94,8 +98,8 @@ sequences:
   init-db:
     description: Starts, initializes, seeds, and migrates the local database.
     callables:
-      - c.db.start
       - c.db.setup
+      - c.db.create-data
       - c.db.seed
       - c.db.migrate
 
