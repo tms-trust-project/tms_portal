@@ -23,7 +23,7 @@ impl PostgresIdentityProviderRepository {
 impl IdentityProviderRepository for PostgresIdentityProviderRepository {
     async fn list_login_providers(&self) -> Result<HashSet<IdentityProvider>> {
         let idp_query_result = query(
-            "select id, name, client_id, client_secret, identity_redirect_url,
+            "select id, name, oauth2_client_id, oauth2_client_secret, identity_redirect_url,
                          oauth2_token_url, oauth2_jwks_url, oidc_user_info_url,
                          oauth2_public_key, scope, provider_type,
                          supports_login, supports_resources, resources_endpoint, created, updated
@@ -45,7 +45,7 @@ impl IdentityProviderRepository for PostgresIdentityProviderRepository {
         id: &str,
     ) -> Result<IdentityProvider> {
         let row = query(
-            "select id, name, client_id, client_secret, identity_redirect_url,
+            "select id, name, oauth2_client_id, oauth2_client_secret, identity_redirect_url,
                          oauth2_token_url, oauth2_jwks_url, oidc_user_info_url,
                          oauth2_public_key, scope, provider_type,
                          supports_login, supports_resources, resources_services_url, created, updated 
