@@ -24,7 +24,6 @@ COPY ./client/ ./
 
 RUN pnpm run build
 
-
 # Stage 2: Build the API
 FROM rust@sha256:80302520b7199f0504975bca59a914015e9fee088f759875dbbc238ca9509ee1 AS rust-build
 
@@ -33,7 +32,6 @@ WORKDIR /usr/local/${SERVICE_NAME}
 
 COPY . .
 RUN cargo build --release -p ${SERVICE_NAME} --locked
-
 
 # Stage 3: Runtime
 FROM debian:trixie-slim
