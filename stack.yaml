@@ -1,0 +1,145 @@
+overlays:
+  local: 
+    description: Local overlay
+    path: ./unstack/overlays/local.stack.yaml
+  dev:
+    path: ./unstack/overlays/dev.stack.yaml
+  staging:
+    path: ./unstack/overlays/staging.stack.yaml
+  production:
+    path: ./unstack/overlays/production.stack.yaml
+
+vars:
+  environment: local
+  secrets-dir: "{{ env.HOME }}/tms/secrets"
+  db-seed-data-filename: output.sql
+  migrations-branch: main
+  # the portal URL the UI sends to /login as redirect_uri; must be one of the tms client's allowed_redirects
+  tms-redirect-uri: http://localhost:8080/
+
+paths:
+  tms-config-seed-vars-file: "{{ vars.secrets-dir }}/vars.sh"
+  secrets-dir: "{{ vars.secrets-dir }}"
+
+programs:
+  docker:
+    command: docker
+    checks:
+      installed: docker --version >/dev/null
+      daemon-running: docker info >/dev/null
+  minikube:
+    command: minikube
+    checks:
+      installed: minikube version >/dev/null
+  kubectl:
+    command: kubectl
+    checks:
+      installed: kubectl version >/dev/null
+  cargo:
+    command: cargo
+    checks:
+      installed: cargo --version >/dev/null
+
+components:
+  - name: api
+    description: Builds, tests, documents, and deploys the TMS API.
+    aliases: []
+    labels: []
+    rootDir: services/tms-api
+    prompt:
+      x: 
+        nullable: false
+        description: X
+      y:
+        nullable: true
+        description: Y
+    commands:
+      test: "{{ programs.cargo }} test --manifest-path {{ self.rootDir }}/Cargo.toml"
+      # the web client is built into the image for vars.tms-redirect-uri; for another url run
+      # `unstack -t tms-redirect-uri https://<portal host>/ build api`
+      build: >-
+        {{ programs.docker }} build -f {{ self.rootDir }}/Dockerfile -t tapis/tms-api:local
+        --build-arg SERVICE_NAME=tms-api
+        --build-arg REDIRECT_URI="{{ vars.tms-redirect-uri }}" .
+      load: "{{ programs.minikube }} image load tapis/tms-api:{{ vars.environment }} --overwrite"
+      generate-spec: "cargo run -p tms-api --bin tms-api-openapi > specs/tms-api-openapi.yaml"
+      start: ./deploy/k8s/{{ vars.environment }}/tms-api/burnup.sh
+      stop: ./deploy/k8s/{{ vars.environment }}/tms-api/burndown.sh
+      logs: kubectl logs deployment/tms-api
+      watch: kubectl logs deployment/tms-api -f
+      exec: kubectl exec -it deployment/tms-api -- bash
+      echo-test: echo {{ self.inputs.x }} {{ self.inputs.y }}
+
+  - name: db
+    description: Starts, initializes, and seeds the local PostgreSQL database.
+    aliases:
+      - pg
+      - postgres
+    labels: []
+    rootDir: deploy/k8s/local/postgres
+    commands:
+      start: "{{ programs.docker }} compose -f deploy/docker-compose.yml up --wait && sleep 5"
+      setup: "./scripts/setupTmsPortalPg.sh"
+      create-data: ./scripts/createConfigData.sh -v {{ paths.tms-config-seed-vars-file }} -o {{ paths.secrets-dir }}/{{ vars.db-seed-data-filename }}
+      seed: cat {{ paths.secrets-dir }}/{{ vars.db-seed-data-filename }} | docker exec -i tms_portal_postgres psql -U tms tms_db
+      migrate: ./scripts/migrate.sh -b {{ vars.migrations-branch }}
+
+  - name: ui
+    description: Builds the TMS Portal web client in a Node.js container.
+    aliases:
+      - frontend
+    labels: []
+    rootDir: client
+    commands:
+      # builds the UI in docker for vars.tms-redirect-uri (see scripts/setupClient.sh)
+      run: REDIRECT_URI="{{ vars.tms-redirect-uri }}" ./scripts/setupClient.sh
+
+  - name: secrets
+    description: Applies environment-specific Kubernetes secrets.
+    aliases: []
+    rootDir: "deploy/k8s"
+    commands:
+      create: kubectl apply -f {{ self.rootDir }}/{{ vars.environment }}/secrets.yml
+
+sequences:
+  test:
+    description: Runs the TMS API test suite.
+    callables:
+      - c.api.test
+
+  cycle-api:
+    description: Rebuilds, reloads, and restarts the local TMS API.
+    callables:
+      - c.api.stop
+      - c.api.build
+      - c.api.load
+      - c.api.start
+    continueOnError: true
+
+  init-api:
+    description: Builds, loads, and starts the local TMS API.
+    callables:
+      - c.api.build
+      - c.api.load
+      - c.api.start
+
+  generate-specs:
+    description: Generates the OpenAPI specification from the API source.
+    callables:
+      - c.api.generate-spec
+      
+  init-db:
+    description: Starts, initializes, migrates, and seeds the local database.
+    # migrate before seed: the seed inserts into the tables the migrations create
+    callables:
+      - c.db.setup
+      - c.db.migrate
+      - c.db.create-data
+      - c.db.seed
+
+  init-project:
+    description: Initializes secrets, the database, and the TMS API.
+    callables:
+      - c.secrets.create
+      - s.init-db
+      - s.init-api
