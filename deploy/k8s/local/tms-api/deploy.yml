@@ -32,6 +32,8 @@ spec:
           value: "tms_db"
         - name: TMS_PORTAL_DB_USER
           value: "tms"
+        - name: REDIRECT_URI
+          value: "http://localhost:8080"
         - name: TMS_PORTAL_DB_PASSWORD 
           valueFrom:
             secretKeyRef:
