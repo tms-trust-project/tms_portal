@@ -1,6 +1,9 @@
 #!/bin/bash
 #set -xv
 
+# stop at the first failure, so a failed download doesn't go on to migrate from stale files
+set -eo pipefail
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
@@ -101,15 +104,27 @@ if [ ${USE_CACHE} -eq 0 ] ; then
   mkdir -p "${MIGRATION_DIR}"
   pushd "${MIGRATION_DIR}"
 
-  # get the list of migration files (based on branch)
-  MIGRATION_FILES=$(http https://api.github.com/repos/tms-trust-project/tms_cred_server/contents/resources/migrations?ref=${TMS_SERVER_GIT_BRANCH} | jq .[].download_url -r)
+  # get the list of migration files (based on branch).  --ignore-stdin: when stdin isn't a
+  # terminal (unstack, CI, a pipe) httpie otherwise reads it as a request body and sends a
+  # POST, which GitHub answers with a 404.  --check-status fails on an http error.
+  LISTING_URL="https://api.github.com/repos/tms-trust-project/tms_cred_server/contents/resources/migrations?ref=${TMS_SERVER_GIT_BRANCH}"
+  if ! MIGRATION_LISTING=$(http --ignore-stdin --check-status GET "${LISTING_URL}"); then
+    echo "Error: couldn't list the migrations on tms_server branch ${TMS_SERVER_GIT_BRANCH}: ${LISTING_URL}" >&2
+    echo "${MIGRATION_LISTING}" >&2
+    exit 1
+  fi
+  MIGRATION_FILES=$(echo "${MIGRATION_LISTING}" | jq -r '.[].download_url')
+  if [ -z "${MIGRATION_FILES}" ] ; then
+    echo "Error: no migration files on tms_server branch ${TMS_SERVER_GIT_BRANCH}" >&2
+    exit 1
+  fi
 
   # download each migration file
-  for MFILE in ${MIGRATION_FILES} ; do 
+  for MFILE in ${MIGRATION_FILES} ; do
         LOCAL_NAME=$(basename ${MFILE})
         echo downloading ${MFILE} as ${LOCAL_NAME}
         # httpie download, quiet, overwrite by specifying name
-        http -dqo ${LOCAL_NAME} ${MFILE}
+        http --ignore-stdin --check-status -dqo ${LOCAL_NAME} GET ${MFILE}
   done
   popd
 fi

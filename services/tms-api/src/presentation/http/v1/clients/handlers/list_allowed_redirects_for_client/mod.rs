@@ -40,5 +40,7 @@ pub async fn list_allowed_redirects_for_client(
         .map(AllowedRedirect::from)
         .collect();
 
-    Ok(TmsResponse::builder(StatusCode::OK).entity(allowed_redirects).build())
+    Ok(TmsResponse::builder(StatusCode::OK)
+        .entity(allowed_redirects)
+        .build())
 }

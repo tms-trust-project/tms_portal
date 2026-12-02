@@ -1,10 +1,14 @@
 # Stage 1: Build the client
-FROM node:24 AS node-build
+# REDIRECT_URI is optional.  Given, it's compiled into the login link; without it (CI builds
+# pass none) the link leaves redirect_uri out and the server uses its own REDIRECT_URI, set
+# per deployment, so one image works in every environment.
+FROM node:24-slim AS node-build
 
 ARG REDIRECT_URI
 ENV REDIRECT_URI=${REDIRECT_URI}
-
-RUN npm install -g pnpm
+# keep in step with the pnpm version in .github/workflows/client-ci.yml
+ARG PNPM_VERSION=12.6.0
+RUN npm install -g pnpm@${PNPM_VERSION}
 
 WORKDIR /client
 
@@ -45,6 +49,7 @@ COPY --from=rust-build \
     /usr/local/${SERVICE_NAME}/target/release/${SERVICE_NAME} \
     /usr/local/bin/${SERVICE_NAME}
 
+# the server serves the UI from dist/ relative to its working directory (main.rs)
 WORKDIR /usr/local/client
 
 COPY --from=node-build /client/dist ./dist

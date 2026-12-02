@@ -1,11 +1,13 @@
+use anyhow::{Context, Result};
 use log::debug;
 use reqwest::Client;
-use anyhow::{Context, Result};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
 use crate::obj_model::identity_provider::IdentityProvider;
-use crate::ports::authorization_code_gateway::{AuthorizationCodeExchangeGateway, ExchangeInput, OAuthTokenSet};
+use crate::ports::authorization_code_gateway::{
+    AuthorizationCodeExchangeGateway, ExchangeInput, OAuthTokenSet,
+};
 
 pub struct ReqwestAuthorizationCodeExchangeGateway {
     http_client: Client,
@@ -13,8 +15,13 @@ pub struct ReqwestAuthorizationCodeExchangeGateway {
 
 #[async_trait::async_trait]
 impl AuthorizationCodeExchangeGateway for ReqwestAuthorizationCodeExchangeGateway {
-    async fn exchange(&self, idp: &IdentityProvider, input: ExchangeInput) -> Result<OAuthTokenSet> {
-        let resp = self.http_client
+    async fn exchange(
+        &self,
+        idp: &IdentityProvider,
+        input: ExchangeInput,
+    ) -> Result<OAuthTokenSet> {
+        let resp = self
+            .http_client
             .post(&idp.oauth2_token_url)
             .form(&[
                 ("grant_type", &"authorization_code".to_string()),
@@ -37,9 +44,7 @@ impl AuthorizationCodeExchangeGateway for ReqwestAuthorizationCodeExchangeGatewa
 
 impl ReqwestAuthorizationCodeExchangeGateway {
     pub fn new() -> Self {
-        Self {
-            http_client: reqwest::Client::new()
-        }
+        Self { http_client: reqwest::Client::new() }
     }
 }
 
@@ -92,7 +97,7 @@ where
         .send()
         .await
         .context("Error getting response body")?;
-    
+
     debug!("Response from exchange code: {:?}", response);
 
     let token_string = response
