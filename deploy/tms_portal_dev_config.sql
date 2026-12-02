@@ -79,8 +79,8 @@ VALUES
                         'identity_provider_callback_endpoint', 'login/callback',
                         'resource_provider_callback_endpoint', 'resources/providers/callback',
                         'oauth_provider_callback_endpoint', 'oauth2/callback',
-                        'token_endpoint', 'oauth2/token',
-                        'authorization_endpoint', 'oauth2/authorization',
+                        'token_endpoint', 'oauth2/tokens',
+                        'authorization_endpoint', 'oauth2/authorize',
                         'revocation_endpoint', 'oauth2/token/revoke',
                         'jwks_endpoint', 'jwks.json'
                 )
