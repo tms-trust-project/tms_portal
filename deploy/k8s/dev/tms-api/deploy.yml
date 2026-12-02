@@ -13,8 +13,8 @@ spec:
     spec:
       containers:
       - name: tms-api
-        image: tapis/tms-api:31-merge
-        imagePullPolicy: Always
+        image: tapis/tms-api:dev
+        imagePullPolicy: Never 
         resources: {}
         ports:
         - name: tms-api
@@ -27,13 +27,13 @@ spec:
         - name: TMS_PORTAL_INSTITUTIONS_CONFIG_FILE
           value: "/etc/tms-api/institutions.json"
         - name: TMS_PORTAL_DB_HOST
-          value: "tms-postgres-18"
+          value: "host.minikube.internal"
         - name: TMS_PORTAL_DB_NAME
-          value: "tmsdb"
+          value: "tms_db"
         - name: TMS_PORTAL_DB_USER
           value: "tms"
         - name: REDIRECT_URI
-          value: "https://tms-portal.savanna.tacc.cloud/"
+          value: "http://localhost:8080/"
         - name: TMS_PORTAL_DB_PASSWORD 
           valueFrom:
             secretKeyRef:

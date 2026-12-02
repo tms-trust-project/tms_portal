@@ -1,11 +1,9 @@
 #!/bin/bash
 
 set -e
+#!/bin/bash
 
-here=$(pwd)
-
-# Create the secrets
-kubectl apply -f secrets.yml
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Start tms db
 #cd "$here/postgres/"
@@ -13,6 +11,6 @@ kubectl apply -f secrets.yml
 #kubectl rollout status deployment/tms-postgres --timeout=5m
 
 # Start tms portal
-cd "$here/tms-api/"
+cd "$SCRIPT_DIR/tms-api/"
 ./burnup.sh
 kubectl rollout status deployment/tms-api --timeout=5m

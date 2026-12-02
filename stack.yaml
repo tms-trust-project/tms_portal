@@ -76,7 +76,7 @@ components:
       - pg
       - postgres
     labels: []
-    rootDir: deploy/k8s/local/postgres
+    rootDir: deploy/k8s/{{ vars.environment }}/postgres
     commands:
       start: "{{ programs.docker }} compose -f deploy/docker-compose.yml up --wait && sleep 5"
       setup: "./scripts/setupTmsPortalPg.sh"
