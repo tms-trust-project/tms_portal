@@ -1,0 +1,3 @@
+vars:
+  environment: dev
+  tms-redirect-uri: https://tms-dev.savanna.tacc.cloud
