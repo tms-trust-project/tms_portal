@@ -37,8 +37,18 @@ components:
     rootDir: services/tms-api
     commands:
       test: "{{ programs.cargo }} test --manifest-path {{ self.rootDir }}/Cargo.toml"
-      build: "{{ programs.docker }} build -f {{ self.rootDir }}/Dockerfile -t tapis/tms-api:local --build-arg SERVICE_NAME=tms-api --build-arg REDIRECT_URI={{ vars.tms-redirect-uri }} ."
-      load: "{{ programs.minikube }} image load tapis/tms-api:local --overwrite"
+      # the web client is built into the image for vars.tms-redirect-uri; for another url run
+      # `unstack -t tms-redirect-uri https://<portal host>/ build api`
+      build: >-
+        {{ programs.docker }} build -f {{ self.rootDir }}/Dockerfile -t tapis/tms-api:local
+        --build-arg SERVICE_NAME=tms-api
+        --build-arg REDIRECT_URI="{{ vars.tms-redirect-uri }}" .
+      # without minikube the image is only built, e.g. to run it with docker
+      load: >-
+        if command -v {{ programs.minikube }} >/dev/null 2>&1;
+        then {{ programs.minikube }} image load tapis/tms-api:local --overwrite;
+        else echo "minikube isn't installed: built tapis/tms-api:local, but didn't load it into minikube";
+        fi
       generate-spec: "cargo run -p tms-api --bin tms-api-openapi > specs/tms-api-openapi.yaml"
       start: ./deploy/k8s/{{ vars.environment }}/tms-api/burnup.sh
       stop: ./deploy/k8s/{{ vars.environment }}/tms-api/burndown.sh
@@ -66,7 +76,8 @@ components:
     labels: []
     rootDir: client
     commands:
-      run: "{{ programs.docker }} run -it -v \"$PWD/{{ self.rootDir }}:$PWD/{{ self.rootDir }}\" -w \"$PWD/{{ self.rootDir }}\" node:24 /bin/bash -c 'npm install -g pnpm && pnpm install && pnpm run build'"
+      # builds the UI in docker for vars.tms-redirect-uri (see scripts/setupClient.sh)
+      run: REDIRECT_URI="{{ vars.tms-redirect-uri }}" ./scripts/setupClient.sh
 
   - name: secrets
     description: Applies environment-specific Kubernetes secrets.
@@ -98,12 +109,13 @@ sequences:
       - c.api.generate-spec
       
   init-db:
-    description: Starts, initializes, seeds, and migrates the local database.
+    description: Starts, initializes, migrates, and seeds the local database.
+    # migrate before seed: the seed inserts into the tables the migrations create
     callables:
       - c.db.setup
+      - c.db.migrate
       - c.db.create-data
       - c.db.seed
-      - c.db.migrate
 
   test:
     description: Runs the TMS API test suite.
