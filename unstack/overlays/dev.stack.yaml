@@ -7,5 +7,5 @@ components:
     commands:
       start: "{{ programs.docker }} compose -f deploy/docker-compose.yml up --wait && sleep 5"
       setup: "./scripts/setupTmsPortalPg.sh"
-      seed: cat {{ paths.secrets-dir }}/{{ vars.db-seed-data-filename }} | kubectl exec -i pod/tms-postgres-18 -- psql -U tms tms_db
+      seed: cat {{ paths.secrets-dir }}/{{ vars.db-seed-data-filename }} | kubectl exec -i deploy/tms-postgres-18 -- psql -U tms tms_db
       migrate: ./scripts/migrate.sh -b {{ vars.migrations-branch }}

@@ -46,13 +46,6 @@ components:
     aliases: []
     labels: []
     rootDir: services/tms-api
-    prompt:
-      x: 
-        nullable: false
-        description: X
-      y:
-        nullable: true
-        description: Y
     commands:
       test: "{{ programs.cargo }} test --manifest-path {{ self.rootDir }}/Cargo.toml"
       # the web client is built into the image for vars.tms-redirect-uri; for another url run
