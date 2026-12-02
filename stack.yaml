@@ -2,7 +2,7 @@ vars:
   environment: local
   secrets-dir: "{{ env.HOME }}/tms/secrets"
   db-seed-data-filename: output.sql
-  migrations-branch: M1-tables
+  migrations-branch: main
   # the portal URL the UI sends to /login as redirect_uri; must be one of the tms client's allowed_redirects
   tms-redirect-uri: http://localhost:8080/
 
