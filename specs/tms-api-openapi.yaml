@@ -1,13 +1,13 @@
 openapi: 3.1.0
 info:
-  title: TMS Portal
+  title: TMS API
   description: ''
   license:
     name: ''
   version: 1.0.0
 servers:
 - url: http://localhost:3000
-  description: Local TMS Portal HTTP server
+  description: Local TMS API HTTP server
 paths:
   /clients:
     get:

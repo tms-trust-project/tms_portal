@@ -32,6 +32,8 @@ spec:
           value: "tmsdb"
         - name: TMS_PORTAL_DB_USER
           value: "tms"
+        - name: REDIRECT_URI
+          value: "https://tms-portal.savanna.tacc.cloud/"
         - name: TMS_PORTAL_DB_PASSWORD 
           valueFrom:
             secretKeyRef:
