@@ -38,7 +38,10 @@ pub async fn get_client_by_id(
     Path(params): Path<GetClientByIdPathParams>,
     JwtValidator(_security_context): JwtValidator,
 ) -> anyhow::Result<TmsResponse<ClientDetails>, AppError> {
-    let details = client_service.find_client_by_id(&params.client_id).await?.into();
+    let details = client_service
+        .find_client_by_id(&params.client_id)
+        .await?
+        .into();
 
     Ok(TmsResponse::builder(StatusCode::OK).entity(details).build())
 }

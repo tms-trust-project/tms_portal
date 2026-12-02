@@ -39,6 +39,11 @@ pub struct OAuthConfig {
 pub struct RuntimeConfig {
     pub config_directory: String,
     pub logging_config_file_name: String,
+    // The portal's own url, from the REDIRECT_URI env var (set per deployment, so one image
+    // works everywhere): where a portal login goes back to when /login isn't given a
+    // redirect_uri.  Never read from the configuration table.
+    #[serde(skip)]
+    pub login_redirect_uri: Option<String>,
     // TODO:  put db host and db port in here?
 }
 
@@ -47,6 +52,7 @@ impl Default for RuntimeConfig {
         Self {
             config_directory: "services/resources/config".into(),
             logging_config_file_name: "log4rs.yml".into(),
+            login_redirect_uri: None,
         }
     }
 }
@@ -94,8 +100,8 @@ impl Default for HttpConfig {
             identity_provider_callback_endpoint: "login/callback".into(),
             resource_provider_callback_endpoint: "resources/providers/callback".into(),
             oauth_provider_callback_endpoint: "oauth2/callback".into(),
-            token_endpoint: "oauth2/token".into(),
-            authorization_endpoint: "oauth2/authorization".into(),
+            token_endpoint: "oauth2/tokens".into(),
+            authorization_endpoint: "oauth2/authorize".into(),
             revocation_endpoint: "oauth2/token/revoke".into(),
             jwks_endpoint: "jwks.json".into(),
         }
@@ -121,9 +127,31 @@ impl HttpConfig {
     pub fn get_revocation_url(&self) -> String {
         self.make_tms_url(&self.base_url, &self.revocation_endpoint)
     }
-    pub fn get_jwks_url(&self) -> String {
-        self.make_tms_url(&self.base_url, &self.jwks_endpoint)
+    // The jwks route is per client (/{client_id}/jwks.json), so jwks_endpoint is the path under
+    // the client.  The client id is pushed as one path segment, which percent-encodes it.
+    pub fn get_jwks_url(&self, client_id: &str) -> String {
+        let Ok(mut url) = Url::parse(&self.make_tms_url(&self.base_url, "/")) else {
+            return String::default();
+        };
+        if let Ok(mut segments) = url.path_segments_mut() {
+            segments.pop_if_empty().push(client_id).extend(
+                self.jwks_endpoint
+                    .trim()
+                    .split('/')
+                    .filter(|segment| !segment.is_empty()),
+            );
+        }
+        url.to_string()
     }
+    // whether the portal is served over https, so its cookies can be Secure (a browser
+    // drops a Secure cookie set over plain http, except on localhost)
+    pub fn uses_https(&self) -> bool {
+        self.base_url
+            .trim()
+            .to_ascii_lowercase()
+            .starts_with("https://")
+    }
+
     pub fn make_tms_url(&self, base_url: &str, relative_path: &str) -> String {
         // trim and ensure string ends with a "/"
         let base_url_string = base_url.trim_end_matches("/");
@@ -144,5 +172,46 @@ impl HttpConfig {
             };
         };
         String::default()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::HttpConfig;
+
+    fn config(base_url: &str) -> HttpConfig {
+        HttpConfig { base_url: base_url.into(), ..Default::default() }
+    }
+
+    #[test]
+    fn default_endpoints_match_the_oauth2_routes() {
+        let config = config("http://localhost:8080");
+        assert_eq!(config.get_authorization_url(), "http://localhost:8080/oauth2/authorize");
+        assert_eq!(config.get_token_url(), "http://localhost:8080/oauth2/tokens");
+    }
+
+    #[test]
+    fn jwks_url_is_under_the_client() {
+        assert_eq!(
+            config("http://localhost:8080").get_jwks_url("tms"),
+            "http://localhost:8080/tms/jwks.json"
+        );
+        assert_eq!(
+            config("http://localhost:8080/").get_jwks_url("tms"),
+            "http://localhost:8080/tms/jwks.json"
+        );
+    }
+
+    #[test]
+    fn jwks_url_encodes_the_client_id() {
+        assert_eq!(
+            config("http://localhost:8080").get_jwks_url("a/b?c"),
+            "http://localhost:8080/a%2Fb%3Fc/jwks.json"
+        );
+    }
+
+    #[test]
+    fn jwks_url_is_empty_for_an_invalid_base_url() {
+        assert_eq!(config("not a url").get_jwks_url("tms"), "");
     }
 }

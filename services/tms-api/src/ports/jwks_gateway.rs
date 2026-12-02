@@ -1,5 +1,5 @@
-use jsonwebtoken::jwk::JwkSet;
 use anyhow::Result;
+use jsonwebtoken::jwk::JwkSet;
 
 #[async_trait::async_trait]
 pub trait JwksGateway: Send + Sync {

@@ -31,7 +31,7 @@ pub struct ClientDetails {
     pub enabled: bool,
     pub created: String,
     pub updated: String,
-    pub allowed_redirects: Vec<String>
+    pub allowed_redirects: Vec<String>,
 }
 
 impl From<ClientDetailOutput> for ClientDetails {
@@ -42,10 +42,11 @@ impl From<ClientDetailOutput> for ClientDetails {
             enabled: value.client.enabled,
             created: value.client.created.to_rfc3339(),
             updated: value.client.updated.to_rfc3339(),
-            allowed_redirects: value.allowed_redirects
+            allowed_redirects: value
+                .allowed_redirects
                 .iter()
                 .map(|r| r.uri.clone())
-                .collect()
+                .collect(),
         }
     }
 }

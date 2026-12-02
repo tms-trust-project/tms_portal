@@ -15,4 +15,4 @@ kubectl apply -f "$SCRIPT_DIR/secrets.yml"
 # Start tms portal
 cd "$SCRIPT_DIR/tms-api/"
 ./burnup.sh
-kubectl rollout status deployment/tms-portal --timeout=5m
+kubectl rollout status deployment/tms-api --timeout=5m

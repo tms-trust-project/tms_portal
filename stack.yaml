@@ -13,7 +13,7 @@ vars:
   environment: local
   secrets-dir: "{{ env.HOME }}/tms/secrets"
   db-seed-data-filename: output.sql
-  migrations-branch: M1-tables
+  migrations-branch: main
   # the portal URL the UI sends to /login as redirect_uri; must be one of the tms client's allowed_redirects
   tms-redirect-uri: http://localhost:8080/
 
@@ -55,7 +55,12 @@ components:
         description: Y
     commands:
       test: "{{ programs.cargo }} test --manifest-path {{ self.rootDir }}/Cargo.toml"
-      build: "{{ programs.docker }} build -f {{ self.rootDir }}/Dockerfile -t tapis/tms-api:{{ vars.environment }} --build-arg SERVICE_NAME=tms-api --build-arg REDIRECT_URI={{ vars.tms-redirect-uri }} ."
+      # the web client is built into the image for vars.tms-redirect-uri; for another url run
+      # `unstack -t tms-redirect-uri https://<portal host>/ build api`
+      build: >-
+        {{ programs.docker }} build -f {{ self.rootDir }}/Dockerfile -t tapis/tms-api:local
+        --build-arg SERVICE_NAME=tms-api
+        --build-arg REDIRECT_URI="{{ vars.tms-redirect-uri }}" .
       load: "{{ programs.minikube }} image load tapis/tms-api:{{ vars.environment }} --overwrite"
       generate-spec: "cargo run -p tms-api --bin tms-api-openapi > specs/tms-api-openapi.yaml"
       start: ./deploy/k8s/{{ vars.environment }}/tms-api/burnup.sh
@@ -86,7 +91,8 @@ components:
     labels: []
     rootDir: client
     commands:
-      run: "{{ programs.docker }} run -it -v \"$PWD/{{ self.rootDir }}:$PWD/{{ self.rootDir }}\" -w \"$PWD/{{ self.rootDir }}\" node:24 /bin/bash -c 'npm install -g pnpm && pnpm install && pnpm run build'"
+      # builds the UI in docker for vars.tms-redirect-uri (see scripts/setupClient.sh)
+      run: REDIRECT_URI="{{ vars.tms-redirect-uri }}" ./scripts/setupClient.sh
 
   - name: secrets
     description: Applies environment-specific Kubernetes secrets.
@@ -123,12 +129,13 @@ sequences:
       - c.api.generate-spec
       
   init-db:
-    description: Starts, initializes, seeds, and migrates the local database.
+    description: Starts, initializes, migrates, and seeds the local database.
+    # migrate before seed: the seed inserts into the tables the migrations create
     callables:
       - c.db.setup
+      - c.db.migrate
       - c.db.create-data
       - c.db.seed
-      - c.db.migrate
 
   init-project:
     description: Initializes secrets, the database, and the TMS API.

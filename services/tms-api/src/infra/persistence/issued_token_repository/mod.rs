@@ -68,11 +68,7 @@ impl IssuedTokenRepository for PostgresIssuedTokenRepository {
         Ok(IssuedToken::from(&row))
     }
 
-    async fn insert(
-        &self,
-        token: &str,
-        expiration: &DateTime<Utc>,
-    ) -> anyhow::Result<IssuedToken> {
+    async fn insert(&self, token: &str, expiration: &DateTime<Utc>) -> anyhow::Result<IssuedToken> {
         let row = query("insert into issued_tokens (access_token, expiration, revoked) values ($1, $2, false) returning *")
             .bind(token)
             .bind(expiration)
