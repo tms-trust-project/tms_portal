@@ -39,6 +39,11 @@ pub struct OAuthConfig {
 pub struct RuntimeConfig {
     pub config_directory: String,
     pub logging_config_file_name: String,
+    // The portal's own url, from the REDIRECT_URI env var (set per deployment, so one image
+    // works everywhere): where a portal login goes back to when /login isn't given a
+    // redirect_uri.  Never read from the configuration table.
+    #[serde(skip)]
+    pub login_redirect_uri: Option<String>,
     // TODO:  put db host and db port in here?
 }
 
@@ -47,6 +52,7 @@ impl Default for RuntimeConfig {
         Self {
             config_directory: "services/resources/config".into(),
             logging_config_file_name: "log4rs.yml".into(),
+            login_redirect_uri: None,
         }
     }
 }

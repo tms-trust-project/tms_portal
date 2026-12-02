@@ -2,7 +2,10 @@ use serde::Deserialize;
 
 #[derive(Debug, Deserialize)]
 pub struct AuthorizeRequest {
-    pub redirect_uri: String,
+    // where to go after the login; must be one of the tms client's allowed redirects.  A
+    // web client built with REDIRECT_URI sends it; without it the server's REDIRECT_URI is
+    // used (see login_redirect_uri).
+    pub redirect_uri: Option<String>,
     pub client_return_uri: Option<String>,
     pub client_name: Option<String>,
     // the id of an institution from /institutions, to log in through its own identity
