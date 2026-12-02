@@ -1,7 +1,7 @@
 kind: PersistentVolumeClaim
 apiVersion: v1
 metadata:
-  name: tms-postgres
+  name: tms-postgres-18-vol
 spec:
   accessModes:
     - ReadWriteOnce
