@@ -1,14 +1,13 @@
 # Stage 1: Build the client
-# REDIRECT_URI is compiled into the bundle (the login link sends it to /login, which checks
-# it against the allowed redirects), so each image is built for one environment.  Without
-# it every login would be rejected, so the build stops instead.
+# REDIRECT_URI is optional.  Given, it's compiled into the login link; without it (CI builds
+# pass none) the link leaves redirect_uri out and the server uses its own REDIRECT_URI, set
+# per deployment, so one image works in every environment.
 FROM node:24-slim AS node-build
 
 ARG REDIRECT_URI
+ENV REDIRECT_URI=${REDIRECT_URI}
 # keep in step with the pnpm version in .github/workflows/client-ci.yml
 ARG PNPM_VERSION=12.6.0
-RUN test -n "${REDIRECT_URI}" || \
-    (echo "The REDIRECT_URI build arg is required, e.g. --build-arg REDIRECT_URI=https://<portal host>/" >&2 && exit 1)
 RUN npm install -g pnpm@${PNPM_VERSION}
 
 WORKDIR /client

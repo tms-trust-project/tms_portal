@@ -3,6 +3,8 @@ vars:
   secrets-dir: "{{ env.HOME }}/tms/secrets"
   db-seed-data-filename: output.sql
   migrations-branch: M1-tables
+  # the portal URL the UI sends to /login as redirect_uri; must be one of the tms client's allowed_redirects
+  tms-redirect-uri: http://localhost:8080/
 
 paths:
   tms-config-seed-vars-file: "{{ vars.secrets-dir }}/vars.sh"
@@ -35,11 +37,12 @@ components:
     rootDir: services/tms-api
     commands:
       test: "{{ programs.cargo }} test --manifest-path {{ self.rootDir }}/Cargo.toml"
-      # the web client is built into the image for REDIRECT_URI (default http://localhost:8080/)
+      # the web client is built into the image for vars.tms-redirect-uri; for another url run
+      # `unstack -t tms-redirect-uri https://<portal host>/ build api`
       build: >-
         {{ programs.docker }} build -f {{ self.rootDir }}/Dockerfile -t tapis/tms-api:local
         --build-arg SERVICE_NAME=tms-api
-        --build-arg REDIRECT_URI="${REDIRECT_URI:-http://localhost:8080/}" .
+        --build-arg REDIRECT_URI="{{ vars.tms-redirect-uri }}" .
       # without minikube the image is only built, e.g. to run it with docker
       load: >-
         if command -v {{ programs.minikube }} >/dev/null 2>&1;
@@ -73,12 +76,8 @@ components:
     labels: []
     rootDir: client
     commands:
-      # builds the UI for REDIRECT_URI (default http://localhost:8080/) with the pnpm
-      # version pinned by packageManager in client/package.json
-      run: >-
-        {{ programs.docker }} run -it -e REDIRECT_URI="${REDIRECT_URI:-http://localhost:8080/}"
-        -v "$PWD/{{ self.rootDir }}:$PWD/{{ self.rootDir }}" -w "$PWD/{{ self.rootDir }}" node:24
-        /bin/bash -c 'npm install -g "$(node -p "require(\"./package.json\").packageManager")" && pnpm install && pnpm run build'
+      # builds the UI in docker for vars.tms-redirect-uri (see scripts/setupClient.sh)
+      run: REDIRECT_URI="{{ vars.tms-redirect-uri }}" ./scripts/setupClient.sh
 
   - name: secrets
     description: Applies environment-specific Kubernetes secrets.

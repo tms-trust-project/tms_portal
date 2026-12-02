@@ -64,6 +64,19 @@ pub async fn login(
     ))
 }
 
+/*
+Where a portal login goes back to: the redirect_uri the request gives (a web client built
+with REDIRECT_URI sends it), else the server's REDIRECT_URI (set per deployment, for images
+built without one).  A blank value counts as not given.  None means the login can't start.
+ */
+fn login_redirect_uri<'a>(
+    requested: Option<&'a str>,
+    configured: Option<&'a str>,
+) -> Option<&'a str> {
+    let given = |value: Option<&'a str>| value.filter(|value| !value.trim().is_empty());
+    given(requested).or(given(configured))
+}
+
 async fn start_login(
     app_state: &AppState,
     jar: CookieJar,
@@ -84,8 +97,16 @@ async fn start_login(
         }
     };
 
-    // we will not use this value, but we need to make sure this redirect uri is in the database.
-    check_allowed_redirects(&mut tx, &client_id, &form_data.redirect_uri)
+    let Some(login_redirect) = login_redirect_uri(
+        form_data.redirect_uri.as_deref(),
+        configuration.runtime_config.login_redirect_uri.as_deref(),
+    ) else {
+        warn!("Login started without a redirect_uri, and REDIRECT_URI isn't set");
+        return Ok(Err(LoginRejection::LoginUnavailable));
+    };
+
+    // the redirect uri must be one of the tms client's allowed redirects, wherever it came from
+    check_allowed_redirects(&mut tx, &client_id, login_redirect)
         .await
         .with_context(|| "Invalid login redirect")?;
     tx.commit().await?;
@@ -120,7 +141,7 @@ async fn start_login(
         Err(error) => return Err(error),
     };
 
-    let mut redirect_uri = Url::parse(&form_data.redirect_uri)?;
+    let mut redirect_uri = Url::parse(login_redirect)?;
     if let Some(client_return_uri) = &form_data.client_return_uri {
         let Some(return_client_name) = &form_data.client_name else {
             // if the client name was not specified, it's an error
@@ -191,3 +212,7 @@ async fn start_login(
             .build(),
     )))
 }
+
+#[cfg(test)]
+#[path = "login.test.rs"]
+mod login_test;

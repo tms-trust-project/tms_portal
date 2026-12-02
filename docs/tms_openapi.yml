@@ -19,6 +19,8 @@ paths:
       description: |
         Log in to the TMS Portal through an approved institution (from /institutions), and
         redirect back to redirect_uri (which must be configured as an allowed redirect uri).
+        Without a redirect_uri the server's REDIRECT_URI (set per deployment) is used; with
+        neither the login goes back to the sign in page with ?error=login_unavailable.
         Globus is given the institution's redirect_idp_domain (so a user not yet signed in
         goes straight to the institution's login page), session_required_single_domain (so
         Globus requires an identity from its domain) and prompt=login.  A login that can't
@@ -51,6 +53,8 @@ paths:
       description: |
         Log in to the TMS Portal through an approved institution (from /institutions), and
         redirect back to redirect_uri (which must be configured as an allowed redirect uri).
+        Without a redirect_uri the server's REDIRECT_URI (set per deployment) is used; with
+        neither the login goes back to the sign in page with ?error=login_unavailable.
         Globus is given the institution's redirect_idp_domain (so a user not yet signed in
         goes straight to the institution's login page), session_required_single_domain (so
         Globus requires an identity from its domain) and prompt=login.  A login that can't
@@ -58,6 +62,7 @@ paths:
         login provider) goes back to the sign in page with ?error=<code> instead.
       parameters:
         - name: redirect_uri
+          description: Where to go after the login; one of the tms client's allowed redirects.  Defaults to the server's REDIRECT_URI.
           schema:
             type: string
           in: query
@@ -660,11 +665,11 @@ components:
     
     TmsLoginRequest:
       required:
-        - redirect_uri
         - institution
       type: object
       properties:
         redirect_uri:
+          description: Where to go after the login; one of the tms client's allowed redirects.  Defaults to the server's REDIRECT_URI.
           type: string
         client_return_uri:
           type: string
