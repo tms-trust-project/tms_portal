@@ -4,24 +4,25 @@ import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import { defineConfig, searchForWorkspaceRoot } from "vite"
 
-// The tests expect this redirect uri.  Defaulting it under Vitest lets `vitest run` work
-// without the REDIRECT_URI the `pnpm test` script sets.  Builds still take it from the
-// environment (services/tms_portal/Dockerfile requires it as a build arg).
+// REDIRECT_URI is optional.  A client built with it sends it to /login as redirect_uri; one
+// built without it (every CI image) sends none, and the server uses its own REDIRECT_URI,
+// set per deployment (deploy/k8s/*/tms-api/deploy.yml).  Either way it must be one of the
+// tms client's allowed redirects.  The tests expect this redirect uri, so it's the default
+// under Vitest (`vitest run` then works without the REDIRECT_URI the `pnpm test` script sets).
 const TEST_REDIRECT_URI = "https://tms-portal.savanna.tacc.cloud/"
 const redirectUri =
-  process.env.REDIRECT_URI ||
+  process.env.REDIRECT_URI?.trim() ||
   (process.env.VITEST ? TEST_REDIRECT_URI : undefined)
 
-// A bundle without a redirect uri sends redirect_uri=undefined to /login, which rejects
-// every login, so a build without a usable one stops here instead of shipping.
+// /login turns away a redirect uri that isn't an absolute http(s) url, so a build given one
+// stops here.  (URL.canParse alone isn't enough: it reads "localhost:8080" as a scheme.)
 function checkRedirectUri(uri: string | undefined) {
-  if (!uri) {
+  if (!uri) return
+  const protocol = URL.canParse(uri) ? new URL(uri).protocol : undefined
+  if (protocol !== "http:" && protocol !== "https:") {
     throw new Error(
-      "REDIRECT_URI must be set for a build, e.g. REDIRECT_URI=http://localhost:8080/ pnpm build"
+      `REDIRECT_URI must be an absolute http(s) URL, got "${uri}"`
     )
-  }
-  if (!URL.canParse(uri)) {
-    throw new Error(`REDIRECT_URI must be an absolute URL, got "${uri}"`)
   }
 }
 
@@ -31,7 +32,8 @@ export default defineConfig(({ command }) => {
   return {
     plugins: [react(), tailwindcss()],
     define: {
-      __REDIRECT_URI__: JSON.stringify(redirectUri),
+      // null when the build has none: the login link then leaves redirect_uri out
+      __REDIRECT_URI__: JSON.stringify(redirectUri ?? null),
     },
     resolve: {
       alias: {

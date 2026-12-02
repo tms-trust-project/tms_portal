@@ -13,6 +13,20 @@ describe("loginHref", () => {
     })
   })
 
+  test("leaves redirect_uri out when the client was built without one", () => {
+    const href = loginHref("utexas", null)
+    expect(Object.fromEntries(params(href))).toEqual({
+      idp_id: "globus_idp",
+      institution: "utexas",
+    })
+    expect(href).not.toContain("undefined")
+  })
+
+  test("sends the redirect uri it's given", () => {
+    const search = params(loginHref("utexas", "http://localhost:8080/"))
+    expect(search.get("redirect_uri")).toBe("http://localhost:8080/")
+  })
+
   test("encodes values so they can't add parameters", () => {
     const search = params(loginHref("a&idp_id=other"))
     expect(search.get("institution")).toBe("a&idp_id=other")
