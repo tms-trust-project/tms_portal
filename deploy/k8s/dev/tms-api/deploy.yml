@@ -13,7 +13,7 @@ spec:
     spec:
       containers:
       - name: tms-api
-        image: tapis/tms-api:23-merge
+        image: tapis/tms-api:31-merge
         imagePullPolicy: Always
         resources: {}
         ports:
