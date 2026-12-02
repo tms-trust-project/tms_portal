@@ -10,7 +10,7 @@ use std::str::FromStr;
 use tms_lib::utils::service_error::{ServiceError::BadRequest, ServiceError::NotFound};
 
 pub struct PostgresIdentityProviderRepository {
-    db_pool: PgPool
+    db_pool: PgPool,
 }
 
 impl PostgresIdentityProviderRepository {
@@ -31,7 +31,7 @@ impl IdentityProviderRepository for PostgresIdentityProviderRepository {
         )
         .fetch_all(&self.db_pool)
         .await?;
-    
+
         let mut idps: Vec<IdentityProvider> = vec![];
         for row in &idp_query_result {
             idps.push(IdentityProvider::try_from(row)?);
@@ -40,10 +40,7 @@ impl IdentityProviderRepository for PostgresIdentityProviderRepository {
         Ok(HashSet::from_iter(idps))
     }
 
-    async fn get_login_provider_by_id(
-        &self,
-        id: &str,
-    ) -> Result<IdentityProvider> {
+    async fn get_login_provider_by_id(&self, id: &str) -> Result<IdentityProvider> {
         let row = query(
             "select id, name, oauth2_client_id, oauth2_client_secret, identity_redirect_url,
                          oauth2_token_url, oauth2_jwks_url, oidc_user_info_url,
@@ -60,7 +57,7 @@ impl IdentityProviderRepository for PostgresIdentityProviderRepository {
         })?;
         IdentityProvider::try_from(&row)
     }
-    
+
     async fn list_resource_providers(
         &self,
         tms_identity: &str,
@@ -87,7 +84,7 @@ impl IdentityProviderRepository for PostgresIdentityProviderRepository {
                 .await?
             }
         };
-    
+
         let mut rps: Vec<IdentityProvider> = vec![];
         for row in &rp_query_result {
             rps.push(IdentityProvider::try_from(row)?);
@@ -95,17 +92,14 @@ impl IdentityProviderRepository for PostgresIdentityProviderRepository {
         Ok(HashSet::from_iter(rps))
     }
 
-    async fn get_resource_provider_by_id(
-        &self,
-        provider_id: &str,
-    ) -> Result<IdentityProvider> {
+    async fn get_resource_provider_by_id(&self, provider_id: &str) -> Result<IdentityProvider> {
         match query(
             "select * from identity_providers
                          where id = $1 and supports_resources = true",
         )
-            .bind(provider_id)
-            .fetch_one(&self.db_pool)
-            .await
+        .bind(provider_id)
+        .fetch_one(&self.db_pool)
+        .await
         {
             Ok(row) => Ok(IdentityProvider::try_from(&row)?),
             Err(Error::RowNotFound) => {

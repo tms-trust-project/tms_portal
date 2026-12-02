@@ -1,11 +1,11 @@
 pub mod config;
+pub mod constants;
 pub mod infra;
 pub mod obj_model;
 pub mod ports;
 pub mod presentation;
 pub mod services;
 pub mod utils;
-pub mod constants;
 
 use axum::extract::FromRef;
 use services::client_service::ClientService;

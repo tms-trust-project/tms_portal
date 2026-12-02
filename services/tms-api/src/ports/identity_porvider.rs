@@ -4,7 +4,6 @@ use anyhow::Result;
 
 use crate::obj_model::identity_provider::IdentityProvider;
 
-
 #[async_trait::async_trait]
 pub trait IdentityProviderRepository: Send + Sync {
     /// Returns the list of identity providers that support login
@@ -21,8 +20,5 @@ pub trait IdentityProviderRepository: Send + Sync {
     ) -> Result<HashSet<IdentityProvider>>;
 
     /// Returns an identity provider by id if it supports resources
-    async fn get_resource_provider_by_id(
-        &self,
-        provider_id: &str,
-    ) -> Result<IdentityProvider>;
+    async fn get_resource_provider_by_id(&self, provider_id: &str) -> Result<IdentityProvider>;
 }
