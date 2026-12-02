@@ -97,6 +97,17 @@ Run `scripts/createConfigData.sh -?` to see the generation and key options.
 The `deploy/tms_portal_dev_config.sql` file is a template. The initial values will be
 different for each installation.
 
+The inserts are `ON CONFLICT DO NOTHING`, so re-running the seed doesn't change existing rows.
+A database seeded before the OAuth2 endpoints in `http_config` were corrected advertises
+`/oauth2/authorization` and `/oauth2/token` in its OpenID discovery document; point them at the
+real routes with:
+```
+update configuration
+   set config_value = config_value || '{"authorization_endpoint": "oauth2/authorize",
+                                        "token_endpoint": "oauth2/tokens"}'
+ where config_name = 'http_config';
+```
+
 ## Configure the approved institutions
 Every login goes through an approved institution: Globus sends the user straight to the
 institution's own login page (`redirect_idp_domain`) and requires an identity from its domain

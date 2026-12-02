@@ -59,7 +59,7 @@ pub async fn get_openid_configuration(
         authorization_endpoint: http_config.get_authorization_url().clone(),
         token_endpoint: http_config.get_token_url().clone(),
         revocation_endpoint: http_config.get_revocation_url().clone(),
-        jwks_uri: http_config.get_jwks_url().to_string(),
+        jwks_uri: http_config.get_jwks_url(&client_id),
     };
 
     debug!("Client Id:{:?}", client_id);
