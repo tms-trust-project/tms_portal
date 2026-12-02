@@ -9,6 +9,8 @@
 
 ## Prerequistes
 You'll need a rust compiler and docker.  You'll need npm if you want to build the UI.
+The commands in `stack.yaml` run with [unstack](https://crates.io/crates/unstack) 0.3.0 or
+later (`cargo install unstack`); earlier versions only read `stack.json`.
 
 ## Rust Build
 ```
@@ -18,50 +20,45 @@ cargo build ( or cargo build --release )
 
 ## Setup the database
 ```
-./setupTmsPortalPg.sh (or if you want use a custom port ./setupTmsPortalPg.sh -p <portnum>)
+scripts/setupTmsPortalPg.sh (or if you want use a custom port scripts/setupTmsPortalPg.sh -p <portnum>)
 ```
 
 ## Build the UI (only if you want to run the UI locally)
-At present, the UI has the url hard coded ... we probably need to change this.  But for now youll need to 
-make a change in 2 files for it to work on your machine.  Here's the diff.  You can put it in a file, for
-example patch.txt, and then git apply it.  Or, you could apply these changes manually.
+After a login the portal goes back to its own url, which must be one of the `tms` client's
+allowed redirects (`BASE_URL` and `BASE_URL/` in the sample data; they're matched exactly, so
+mind the trailing slash).  It comes from `REDIRECT_URI`, in one of two places:
 
-`git apply patch.txt`
+- **the server** (the usual way): set `REDIRECT_URI` where the portal runs (see [Run](#run)).
+  The k8s deployments set it in `deploy/k8s/*/tms-api/deploy.yml`, so one image works in
+  every environment, and CI builds the image without one.
+- **the UI build** (optional): a UI built with `REDIRECT_URI` sends it to `/login` as
+  `redirect_uri`, which then wins over the server's.
 
 ```
-diff --git a/client/src/App.tsx b/client/src/App.tsx
-index 6b18750..a351621 100644
---- a/client/src/App.tsx
-+++ b/client/src/App.tsx
-@@ -132,7 +132,7 @@ function App() {
-           <div>
-             Please{" "}
-             <a
--              href="/login?idp_id=globus_idp&redirect_uri=https://tms-auth-service.tacc.cloud/"
-+              href="/login?idp_id=globus_idp&redirect_uri=http://localhost:8080/"
-               className="text-primary underline-offset-4 hover:underline"
-             >
-               log in
-diff --git a/client/src/components/tms-ui/UserMenu.tsx b/client/src/components/tms-ui/UserMenu.tsx
-index dad72b7..2278063 100644
---- a/client/src/components/tms-ui/UserMenu.tsx
-+++ b/client/src/components/tms-ui/UserMenu.tsx
-@@ -17,7 +17,7 @@ export function UserMenu() {
-   if (!isAuthenticated || !whoami)
-     return (
-       <Button variant="outline" role="link" asChild>
--        <a href="/login?idp_id=globus_idp&redirect_uri=https://tms-auth-service.tacc.cloud/">
-+        <a href="/login?idp_id=globus_idp&redirect_uri=http://localhost:8080/">
-           <LogIn /> Log In
-         </a>
-       </Button>
+cd client
+pnpm install
+pnpm build                                  # uses the server's REDIRECT_URI
+REDIRECT_URI=http://localhost:8080/ pnpm build   # or builds the url in
+```
+or, without node/pnpm installed, build it in docker (the `ui` component's `run` command in
+`stack.yaml` does this for `vars.tms-redirect-uri`):
+```
+scripts/setupClient.sh
+REDIRECT_URI=https://<portal host>/ scripts/setupClient.sh
 ```
 
-`./setupClient.sh` 
-
-Depending on the current working directory, you'll need to make sure the portal can see the ui code.
-If you're running from the top level of the git repo, you can just create a symlink:
+The portal serves the UI from `dist/` in its working directory.  If you're running from the
+top level of the git repo, create a symlink:
 `ln -s ./client/dist/ ./dist`
+
+The portal's docker image builds the UI itself.  The `REDIRECT_URI` build arg is optional, as
+above.  The `api` component's `build` command in `stack.yaml` passes `vars.tms-redirect-uri`
+(`http://localhost:8080/`; for another url, `unstack -t tms-redirect-uri https://<portal host>/
+build api`), and its `load` command loads the image into minikube (it skips the load when
+minikube isn't installed):
+```
+docker build -f services/tms-api/Dockerfile -t tapis/tms-api:local --build-arg SERVICE_NAME=tms-api .
+```
 
 ## Create the schema
 run the following command to create the schema from the tms_server project.  It will download the 
@@ -126,7 +123,12 @@ update identity_providers
 ```
 
 ## Run
+Set the url logins return to, unless the UI was built with one (see
+[Build the UI](#build-the-ui-only-if-you-want-to-run-the-ui-locally)).  The server won't start
+if it isn't an absolute http(s) url, and without it (or a built-in one) logins go back to the
+sign in page with `?error=login_unavailable`:
 ```
+export REDIRECT_URI=http://localhost:8080/
 cargo run
 ```
 Point the browser at http://localhost:8080/
