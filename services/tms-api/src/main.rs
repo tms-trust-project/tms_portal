@@ -29,7 +29,7 @@ use tms_api::services::institution_service::InstitutionService;
 use tms_api::services::login_service::LoginService;
 use tms_api::utils::app_error::AppError;
 use tms_api::utils::configuration::Configuration;
-use tms_api::{AppState, database_url};
+use tms_api::{AppState, database_url, login_redirect_uri_from_env};
 //use axum_extra::extract::cookie::Key;
 use axum::handler::HandlerWithoutStateExt;
 use axum::middleware::Next;
@@ -37,7 +37,7 @@ use axum::response::IntoResponse;
 use axum::{Router, middleware};
 use chrono::{TimeDelta, Utc};
 use http::Request;
-use log::error;
+use log::{error, warn};
 use tms_lib::utils::service_error::ServiceError::{MethodNotAllowed, NotFound};
 use tokio::spawn;
 use tower_http::services::{ServeDir, ServeFile};
@@ -49,13 +49,15 @@ use uuid::Uuid;
 #[tokio::main]
 #[instrument]
 async fn main() -> anyhow::Result<()> {
+    // the url has the database password, so it's never printed or logged
     let database_url_string = database_url()?;
-    dbg!(&database_url_string);
     let db_pool = init_db(&database_url_string).await;
     let mut config = Configuration::get(&db_pool).await?;
     if let Ok(config_directory) = std::env::var("TMS_PORTAL_CONFIG_DIR") {
         config.runtime_config.config_directory = config_directory;
     }
+    // set per deployment (e.g. in the k8s deploy.yml), so the image isn't built for one url
+    config.runtime_config.login_redirect_uri = login_redirect_uri_from_env()?;
     // let config = Configuration::from_env()?;
     let client_repo = Arc::new(PostgresClientRepository::new(db_pool.clone()));
     let delegation_repo = PostgresDelegationRepository::new(db_pool.clone());
@@ -77,12 +79,14 @@ async fn main() -> anyhow::Result<()> {
 
     let client_service = ClientService::new(client_repo, Arc::new(allowed_redirect_repo));
 
-    let institution_service = match std::env::var("TMS_PORTAL_INSTITUTIONS_CONFIG_FILE") {
-        Ok(config_path) => {
-            InstitutionService::new(Arc::new(InMemoryInstitutionRepository::new(config_path)?))
-        }
-        Err(error) => return Err(error.into()),
-    };
+    // the approved institutions users log in through
+    let institutions_config_file = std::env::var("TMS_PORTAL_INSTITUTIONS_CONFIG_FILE").context(
+        "TMS_PORTAL_INSTITUTIONS_CONFIG_FILE must be set to the approved institutions JSON file \
+         (see deploy/institutions.sample.json)",
+    )?;
+    let institution_service = InstitutionService::new(Arc::new(
+        InMemoryInstitutionRepository::new(institutions_config_file)?,
+    ));
 
     // Initialize Login Service
     let login_service = LoginService::new(
@@ -110,6 +114,12 @@ async fn main() -> anyhow::Result<()> {
     };
 
     init_logging(&state.config.runtime_config).await;
+    if state.config.runtime_config.login_redirect_uri.is_none() {
+        warn!(
+            "REDIRECT_URI isn't set: portal logins work only from a web client built with \
+             REDIRECT_URI, and others go back to the sign in page with ?error=login_unavailable"
+        );
+    }
 
     let cleanup_db_pool = state.db_pool.clone();
 

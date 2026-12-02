@@ -64,8 +64,6 @@ pub struct ResourceProviderAuthorizationCodeResponse {
 pub struct ResourceProviderAuthorizeInfo {
     pub encoded_state: String,
     pub identity_redirect_url: Url,
-    pub client_id: String,
-    pub client_secret: String,
 }
 
 // TODO Refactor these methods into an application service
@@ -187,12 +185,7 @@ pub async fn get_authenticate_redirect_info(
 
     let identity_redirect_url = Url::parse_with_params(&rp.identity_redirect_url, query_params)?;
 
-    Ok(ResourceProviderAuthorizeInfo {
-        encoded_state,
-        identity_redirect_url,
-        client_id: rp.client_id,
-        client_secret: rp.client_secret,
-    })
+    Ok(ResourceProviderAuthorizeInfo { encoded_state, identity_redirect_url })
 }
 
 pub async fn get_resource_provider_token(
