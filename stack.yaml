@@ -1,3 +1,14 @@
+overlays:
+  local: 
+    description: Local overlay
+    path: ./unstack/overlays/local.stack.yaml
+  dev:
+    path: ./unstack/overlays/dev.stack.yaml
+  staging:
+    path: ./unstack/overlays/staging.stack.yaml
+  production:
+    path: ./unstack/overlays/production.stack.yaml
+
 vars:
   environment: local
   secrets-dir: "{{ env.HOME }}/tms/secrets"
@@ -35,6 +46,13 @@ components:
     aliases: []
     labels: []
     rootDir: services/tms-api
+    prompt:
+      x: 
+        nullable: false
+        description: X
+      y:
+        nullable: true
+        description: Y
     commands:
       test: "{{ programs.cargo }} test --manifest-path {{ self.rootDir }}/Cargo.toml"
       # the web client is built into the image for vars.tms-redirect-uri; for another url run
@@ -43,17 +61,14 @@ components:
         {{ programs.docker }} build -f {{ self.rootDir }}/Dockerfile -t tapis/tms-api:local
         --build-arg SERVICE_NAME=tms-api
         --build-arg REDIRECT_URI="{{ vars.tms-redirect-uri }}" .
-      # without minikube the image is only built, e.g. to run it with docker
-      load: >-
-        if command -v {{ programs.minikube }} >/dev/null 2>&1;
-        then {{ programs.minikube }} image load tapis/tms-api:local --overwrite;
-        else echo "minikube isn't installed: built tapis/tms-api:local, but didn't load it into minikube";
-        fi
+      load: "{{ programs.minikube }} image load tapis/tms-api:{{ vars.environment }} --overwrite"
       generate-spec: "cargo run -p tms-api --bin tms-api-openapi > specs/tms-api-openapi.yaml"
       start: ./deploy/k8s/{{ vars.environment }}/tms-api/burnup.sh
       stop: ./deploy/k8s/{{ vars.environment }}/tms-api/burndown.sh
-      logs: "kubectl logs deployment/tms-api"
-      watch: "kubectl logs deployment/tms-api -f"
+      logs: kubectl logs deployment/tms-api
+      watch: kubectl logs deployment/tms-api -f
+      exec: kubectl exec -it deployment/tms-api -- bash
+      echo-test: echo {{ self.inputs.x }} {{ self.inputs.y }}
 
   - name: db
     description: Starts, initializes, and seeds the local PostgreSQL database.
@@ -87,6 +102,11 @@ components:
       create: kubectl apply -f {{ self.rootDir }}/{{ vars.environment }}/secrets.yml
 
 sequences:
+  test:
+    description: Runs the TMS API test suite.
+    callables:
+      - c.api.test
+
   cycle-api:
     description: Rebuilds, reloads, and restarts the local TMS API.
     callables:
@@ -116,11 +136,6 @@ sequences:
       - c.db.migrate
       - c.db.create-data
       - c.db.seed
-
-  test:
-    description: Runs the TMS API test suite.
-    callables:
-      - c.api.test
 
   init-project:
     description: Initializes secrets, the database, and the TMS API.
