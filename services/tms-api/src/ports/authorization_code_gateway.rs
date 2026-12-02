@@ -4,7 +4,8 @@ use crate::obj_model::identity_provider::IdentityProvider;
 
 #[async_trait::async_trait]
 pub trait AuthorizationCodeExchangeGateway: Send + Sync {
-    async fn exchange(&self, idp: &IdentityProvider, input: ExchangeInput) -> Result<OAuthTokenSet>;
+    async fn exchange(&self, idp: &IdentityProvider, input: ExchangeInput)
+    -> Result<OAuthTokenSet>;
 }
 
 pub struct ExchangeInput {

@@ -276,8 +276,8 @@ pub async fn make_auth_token(
         DEFAULT_ALGORITHM,
         kid,
     )
-        .encode()
-        .await?;
+    .encode()
+    .await?;
 
     let mut tx = db_pool.begin().await?;
     db_insert_token(&mut tx, &tms_token_string, &tms_token_claims.get_expires_at_dt()?).await?;
