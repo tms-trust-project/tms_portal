@@ -109,12 +109,13 @@ sequences:
       - c.api.generate-spec
       
   init-db:
-    description: Starts, initializes, seeds, and migrates the local database.
+    description: Starts, initializes, migrates, and seeds the local database.
+    # migrate before seed: the seed inserts into the tables the migrations create
     callables:
       - c.db.setup
+      - c.db.migrate
       - c.db.create-data
       - c.db.seed
-      - c.db.migrate
 
   test:
     description: Runs the TMS API test suite.
