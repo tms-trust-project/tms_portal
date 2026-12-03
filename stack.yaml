@@ -48,10 +48,8 @@ components:
     rootDir: services/tms-api
     commands:
       test: "{{ programs.cargo }} test --manifest-path {{ self.rootDir }}/Cargo.toml"
-      # the web client is built into the image for vars.tms-redirect-uri; for another url run
-      # `unstack -t tms-redirect-uri https://<portal host>/ build api`
       build: >-
-        {{ programs.docker }} build -f {{ self.rootDir }}/Dockerfile -t tapis/tms-api:local
+        {{ programs.docker }} build -f {{ self.rootDir }}/Dockerfile -t tapis/tms-api:{{ vars.environment }}
         --build-arg SERVICE_NAME=tms-api
         --build-arg REDIRECT_URI="{{ vars.tms-redirect-uri }}" .
       load: "{{ programs.minikube }} image load tapis/tms-api:{{ vars.environment }} --overwrite"
@@ -64,7 +62,7 @@ components:
       echo-test: echo {{ self.inputs.x }} {{ self.inputs.y }}
 
   - name: db
-    description: Starts, initializes, and seeds the local PostgreSQL database.
+    description: Starts, initializes, and seeds the PostgreSQL database.
     aliases:
       - pg
       - postgres
@@ -101,7 +99,7 @@ sequences:
       - c.api.test
 
   cycle-api:
-    description: Rebuilds, reloads, and restarts the local TMS API.
+    description: Rebuilds, reloads, and restarts the TMS API.
     callables:
       - c.api.stop
       - c.api.build
@@ -110,7 +108,7 @@ sequences:
     continueOnError: true
 
   init-api:
-    description: Builds, loads, and starts the local TMS API.
+    description: Builds, loads, and starts the TMS API.
     callables:
       - c.api.build
       - c.api.load
@@ -122,7 +120,7 @@ sequences:
       - c.api.generate-spec
       
   init-db:
-    description: Starts, initializes, migrates, and seeds the local database.
+    description: Starts, initializes, migrates, and seeds the database.
     # migrate before seed: the seed inserts into the tables the migrations create
     callables:
       - c.db.setup
