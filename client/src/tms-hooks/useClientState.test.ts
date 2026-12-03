@@ -47,4 +47,29 @@ describe("useClientState", () => {
       })
     }
   )
+
+  test.each([
+    "not a url",
+    "/relative/path",
+    "localhost:8000",
+    "javascript:alert(1)",
+    "data:text/html,hi",
+    "ftp://gw.example/",
+  ])("drops a return uri that isn't an absolute http(s) url: %s", (uri) => {
+    visit(`/?client_return_uri=${encodeURIComponent(uri)}&client_name=GW`)
+    expect(useClientState().returnUri).toBeUndefined()
+
+    const state = { result: "success", returnUri: uri, clientName: "GW" }
+    visit(`/?state=${encodeURIComponent(JSON.stringify(state))}`)
+    expect(useClientState()).toMatchObject({
+      returnUri: undefined,
+      clientName: "GW",
+      hasLinkSuccess: true,
+    })
+  })
+
+  test("keeps an http return uri", () => {
+    visit("/?client_return_uri=http%3A%2F%2Flocalhost%3A8000")
+    expect(useClientState().returnUri).toBe("http://localhost:8000")
+  })
 })

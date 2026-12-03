@@ -151,4 +151,28 @@ describe("LinkSuccessAlert", () => {
     expect(screen.getByText(/jarosenb_new@tacc/)).toBeInTheDocument()
     expect(screen.queryByText(/jarosenb_old@tacc/)).not.toBeInTheDocument()
   })
+
+  test.each(["not a url", "javascript:alert(1)"])(
+    "renders nothing, rather than crashing the page, for a bad return uri: %s",
+    async (badUri) => {
+      window.history.replaceState(
+        {},
+        "",
+        `/?state=${encodeURIComponent(JSON.stringify({ ...linkState, returnUri: badUri }))}`
+      )
+      // a render error would unmount the sibling too, so it shows the page survived
+      const { queryClient } = renderWithQueryClient(
+        <>
+          <p>rest of the page</p>
+          <LinkSuccessAlert />
+        </>
+      )
+      await waitFor(() =>
+        expect(queryClient.getQueryData(["providerLinks"])).toBeDefined()
+      )
+
+      expect(screen.getByText("rest of the page")).toBeInTheDocument()
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+    }
+  )
 })

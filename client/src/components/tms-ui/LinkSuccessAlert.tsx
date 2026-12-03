@@ -56,6 +56,7 @@ export function LinkSuccessAlert({
   })
   if (!mostRecentProvider || !returnUri || !clientName) return null
 
+  // useClientState only returns an absolute http(s) returnUri, so this can't throw
   const returnOrigin = new URL(returnUri).origin
   const confirmDelegation = () => mutate()
 
