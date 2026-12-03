@@ -6,7 +6,13 @@ import userEvent from "@testing-library/user-event"
 
 import { renderWithQueryClient } from "./renderWithQueryClient"
 
+const visit = (url: string) => window.history.replaceState({}, "", url)
+
 describe("ClientSelect", () => {
+  // every test starts from a url without client params, whatever order they run in
+  beforeEach(() => visit("/"))
+  afterEach(() => visit("/"))
+
   test("renders dropdown", async () => {
     const user = userEvent.setup()
     renderWithQueryClient(<ClientSelect />)
@@ -76,19 +82,62 @@ describe("ClientSelect", () => {
     expect(screen.getByText(/no client gateway/i)).toBeInTheDocument()
   })
 
-  test("renders message when client_name is present in client_name param", () => {
-    window.history.replaceState({}, "", `/?client_name=Link%20Test))}`)
+  test("names a listed client from the client_name param", async () => {
+    visit("/?client_name=Link%20Test")
     renderWithQueryClient(<ClientSelect />)
-    expect(screen.getByText(/Link Test/i)).toBeInTheDocument()
+    expect(
+      await screen.findByText("You are currently using client Link Test.")
+    ).toBeInTheDocument()
   })
 
-  test("renders message when client_name is present in state param", () => {
-    window.history.replaceState(
-      {},
-      "",
+  test("names a listed client from the state param", async () => {
+    visit(
       `/?state=${encodeURIComponent(JSON.stringify({ clientName: "Link Test" }))}`
     )
     renderWithQueryClient(<ClientSelect />)
-    expect(screen.getByText(/Link Test/i)).toBeInTheDocument()
+    expect(
+      await screen.findByText("You are currently using client Link Test.")
+    ).toBeInTheDocument()
+  })
+
+  test("names an enabled client the picker can't offer (no uri)", async () => {
+    visit("/?client_name=Tms%20Service")
+    renderWithQueryClient(<ClientSelect />)
+    expect(
+      await screen.findByText("You are currently using client Tms Service.")
+    ).toBeInTheDocument()
+  })
+
+  test.each([
+    ["a name the server doesn't list", "Totally Real Bank"],
+    ["a disabled client", "Retired Gateway"],
+  ])("doesn't repeat %s from the link", async (_, name) => {
+    visit(`/?client_name=${encodeURIComponent(name)}`)
+    renderWithQueryClient(<ClientSelect />)
+    expect(
+      await screen.findByText(/client gateway in this link isn't recognized/)
+    ).toBeInTheDocument()
+    expect(screen.queryByText(new RegExp(name))).not.toBeInTheDocument()
+  })
+
+  test("says nothing about the client until the listing loads", () => {
+    visit("/?client_name=Link%20Test")
+    renderWithQueryClient(<ClientSelect />)
+    expect(screen.queryByText(/Link Test/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/isn't recognized/)).not.toBeInTheDocument()
+  })
+
+  test("says when the listing can't be loaded", async () => {
+    server.use(
+      http.get("/clients", () =>
+        HttpResponse.json({ message: "boom" }, { status: 500 })
+      )
+    )
+    visit("/?client_name=Link%20Test")
+    renderWithQueryClient(<ClientSelect />)
+    expect(
+      await screen.findByText(/client gateways couldn't be loaded/)
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/Link Test/)).not.toBeInTheDocument()
   })
 })

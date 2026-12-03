@@ -20,19 +20,31 @@ import { useClientState } from "@/tms-hooks"
 
 export function ClientSelect() {
   const { clientName } = useClientState()
-  const { data: clientListing } = useListClients()
+  const { data: clientListing, isPending, isError } = useListClients()
   // only enabled clients with a uri from the server's clients configuration can be picked
   const selectableClients = clientListing?.filter(isSelectableClient) ?? []
+  // anyone can put a client_name in a link, so the banner only names an enabled client the
+  // server lists, and shows that client's own name
+  const currentClient = clientName
+    ? clientListing?.find(
+        (client) => client.enabled && client.name === clientName
+      )
+    : undefined
+
+  function describeClient() {
+    if (!clientName) return "No client gateway is selected."
+    if (currentClient)
+      return `You are currently using client ${currentClient.name}.`
+    if (isPending) return null
+    if (isError) return "The client gateways couldn't be loaded."
+    return "The client gateway in this link isn't recognized."
+  }
 
   return (
     <Alert className="mb-2">
       <AlertTitle>Welcome!</AlertTitle>
       <AlertDescription>
-        {clientName ? (
-          <span>You are currently using client {clientName}.</span>
-        ) : (
-          <span>No client gateway is selected.</span>
-        )}
+        <span>{describeClient()}</span>
       </AlertDescription>
       <AlertAction>
         {selectableClients.length > 0 && (
