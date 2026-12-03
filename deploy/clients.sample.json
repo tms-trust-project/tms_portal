@@ -1,0 +1,9 @@
+{
+  "clients": [
+    {
+      "client_id": "linktest",
+      "description": "The science gateway for the XYZ project.",
+      "uri": "http://localhost:8000"
+    }
+  ]
+}

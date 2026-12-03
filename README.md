@@ -123,6 +123,20 @@ and the `idp_logout_url` of the institution's own IdP sign-out page (empty if it
 The k8s deployments mount the same file from their ConfigMap
 (`deploy/k8s/*/tms-api/config-map.yml`).
 
+## Configure the client picker
+The home page's client picker lists the clients from `GET /clients` that have a `uri`, and
+links each one back to its gateway.  The clients table has no description or web address, so
+those come from an optional JSON file, keyed by `client_id` (the `clients.client_id` column):
+```
+export TMS_PORTAL_CLIENTS_CONFIG_FILE=$PWD/deploy/clients.sample.json
+```
+Each entry has a `client_id`, and optionally a `description` and a `uri` (http or https).  The
+file is read at startup, and the server won't start if it can't be read or an entry is
+invalid.  Without the variable, `/clients` lists every client with a null `description` and
+`uri`, so the picker has nothing to offer.  The local k8s deployment mounts `clients.json` from
+its ConfigMap (`deploy/k8s/local/tms-api/config-map.yml`); replace its `linktest` with a
+client_id from your database.
+
 The Globus identity provider's scope should include
 `urn:globus:auth:scope:auth.globus.org:view_identity_set` (the sample data does), so a user
 can log in with an institution identity linked to a Globus account whose primary identity is

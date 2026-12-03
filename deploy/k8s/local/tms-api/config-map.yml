@@ -105,3 +105,15 @@ data:
         }
       ]
     }
+  # the client picker's description and uri for each client, by client_id (clients.client_id);
+  # replace linktest with the client_id of a gateway in your database
+  clients.json: |
+    {
+      "clients": [
+        {
+          "client_id": "linktest",
+          "description": "The science gateway for the XYZ project.",
+          "uri": "http://localhost:8000"
+        }
+      ]
+    }
