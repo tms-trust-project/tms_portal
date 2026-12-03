@@ -134,8 +134,9 @@ Each entry has a `client_id`, and optionally a `description` and a `uri` (http o
 file is read at startup, and the server won't start if it can't be read or an entry is
 invalid.  Without the variable, `/clients` lists every client with a null `description` and
 `uri`, so the picker has nothing to offer.  The local k8s deployment mounts `clients.json` from
-its ConfigMap (`deploy/k8s/local/tms-api/config-map.yml`); replace its `linktest` with a
-client_id from your database.
+its ConfigMap (`deploy/k8s/local/tms-api/config-map.yml`); its `local-tapisauth` stands for the
+`TAPIS_AUTH_CLIENT_ID` in your vars file, so replace it with yours (`SELECT client_id, name FROM
+clients;`).  The dev deployment's ConfigMap starts with an empty list.
 
 The Globus identity provider's scope should include
 `urn:globus:auth:scope:auth.globus.org:view_identity_set` (the sample data does), so a user
