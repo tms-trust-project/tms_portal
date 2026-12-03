@@ -1,4 +1,6 @@
-import { screen } from "@testing-library/react"
+import { screen, waitFor } from "@testing-library/react"
+import { http, HttpResponse } from "msw"
+import { server } from "@/stubs/server"
 import { ClientSelect } from "../ClientSelect"
 import userEvent from "@testing-library/user-event"
 
@@ -18,6 +20,55 @@ describe("ClientSelect", () => {
       "href",
       "/?client_return_uri=http%3A%2F%2Flocalhost%3A8000&client_name=Link%20Test"
     )
+  })
+
+  test("lists only enabled clients with a uri", async () => {
+    const user = userEvent.setup()
+    renderWithQueryClient(<ClientSelect />)
+    await user.click(
+      await screen.findByRole("button", { name: /Select Client/ })
+    )
+    expect(
+      await screen.findByRole("menuitem", { name: /Link Test/ })
+    ).toBeInTheDocument()
+    // no uri in the server's clients configuration
+    expect(
+      screen.queryByRole("menuitem", { name: /Tms Service/ })
+    ).not.toBeInTheDocument()
+    // disabled
+    expect(
+      screen.queryByRole("menuitem", { name: /Retired Gateway/ })
+    ).not.toBeInTheDocument()
+  })
+
+  test("hides the dropdown when no client can be picked", async () => {
+    const calls = { requests: 0 }
+    server.use(
+      http.get("/clients", () => {
+        calls.requests++
+        return HttpResponse.json({
+          status: "200 OK",
+          result: [
+            {
+              id: "tms",
+              name: "Tms Service",
+              description: null,
+              uri: null,
+              enabled: true,
+              created: "2026-11-01T00:00:00+00:00",
+              updated: "2026-11-01T00:00:00+00:00",
+            },
+          ],
+        })
+      })
+    )
+    renderWithQueryClient(<ClientSelect />)
+    await waitFor(() => expect(calls.requests).toBe(1))
+    // let the listing render before checking that it offers nothing
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(
+      screen.queryByRole("button", { name: /Select Client/ })
+    ).not.toBeInTheDocument()
   })
 
   test("renders message when no client_name is present", () => {

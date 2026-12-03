@@ -15,12 +15,14 @@ import {
 } from "@/components/ui/dropdown-menu"
 
 import { Button } from "@/components/ui/button"
-import { useListClients } from "@/tms-hooks/useListClients"
+import { isSelectableClient, useListClients } from "@/tms-hooks/useListClients"
 import { useClientState } from "@/tms-hooks"
 
 export function ClientSelect() {
   const { clientName } = useClientState()
   const { data: clientListing } = useListClients()
+  // only enabled clients with a uri from the server's clients configuration can be picked
+  const selectableClients = clientListing?.filter(isSelectableClient) ?? []
 
   return (
     <Alert className="mb-2">
@@ -33,7 +35,7 @@ export function ClientSelect() {
         )}
       </AlertDescription>
       <AlertAction>
-        {!!clientListing && (
+        {selectableClients.length > 0 && (
           <DropdownMenu>
             <DropdownMenuTrigger
               render={<Button variant="outline">Select Client</Button>}
@@ -41,9 +43,9 @@ export function ClientSelect() {
             <DropdownMenuContent className="w-fit">
               <DropdownMenuGroup>
                 <DropdownMenuLabel>Available Clients</DropdownMenuLabel>
-                {clientListing.map((client) => (
+                {selectableClients.map((client) => (
                   <DropdownMenuItem
-                    key={client.name}
+                    key={client.id}
                     render={
                       <a
                         href={`/?client_return_uri=${encodeURIComponent(client.uri)}&client_name=${encodeURIComponent(client.name)}`}
