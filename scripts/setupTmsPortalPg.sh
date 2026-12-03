@@ -111,4 +111,3 @@ docker exec -i ${PG_CONTAINER} psql -U ${PG_ROLE} ${PG_DATABASE} <<EOD
   ALTER ROLE ${PG_ROLE} SET search_path = '${PG_SCHEMA}';
   SET search_path TO ${PG_SCHEMA};
 EOD
-
