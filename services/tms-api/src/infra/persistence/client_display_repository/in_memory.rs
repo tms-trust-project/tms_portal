@@ -171,4 +171,12 @@ mod tests {
 
         assert!(result.is_err());
     }
+
+    #[tokio::test]
+    async fn loads_the_dev_deployments_empty_configuration() {
+        // deploy/k8s/dev/tms-api/config-map.yml ships "clients": [] until gateways are added
+        let repository = InMemoryClientDisplayRepository::from_json(r#"{"clients": []}"#).unwrap();
+
+        assert_eq!(repository.get_by_client_id("linktest").await.unwrap(), None);
+    }
 }

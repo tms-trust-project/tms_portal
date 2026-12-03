@@ -35,4 +35,26 @@ describe("ProviderCard", () => {
       await screen.findByRole("button", { name: /Manage/ })
     ).toBeInTheDocument()
   })
+
+  test("Renders no manage button when the link didn't succeed", async () => {
+    window.history.replaceState(
+      {},
+      "",
+      `/?state=${encodeURIComponent(JSON.stringify({ ...linkState, result: undefined }))}`
+    )
+
+    renderWithQueryClient(<ProviderCard provider={providerLink} />)
+
+    expect(await screen.findByText(/Current Delegations/)).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /Manage/ })).toBeNull()
+  })
+
+  test("Renders no manage button when the state param isn't JSON", async () => {
+    window.history.replaceState({}, "", "/?state=not-json")
+
+    renderWithQueryClient(<ProviderCard provider={providerLink} />)
+
+    expect(await screen.findByText(/Current Delegations/)).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /Manage/ })).toBeNull()
+  })
 })

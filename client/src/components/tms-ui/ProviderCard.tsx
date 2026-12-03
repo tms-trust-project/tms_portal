@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/card"
 
 import { Building2, Settings, UserRound } from "lucide-react"
-import { type ProviderLink } from "@/tms-hooks"
+import { type ProviderLink, useClientState } from "@/tms-hooks"
 import { UnlinkButton } from "./UnlinkButton"
 import { LinkSuccessAlert } from "./LinkSuccessAlert"
 import { Button } from "../ui/button"
@@ -18,7 +18,8 @@ export function ProviderCard({
   provider,
   children,
 }: React.PropsWithChildren<{ provider: ProviderLink; identity?: string }>) {
-  const stateParam = new URLSearchParams(window.location.search).get("state")
+  // only after linking an identity for a gateway, the same case LinkSuccessAlert handles
+  const { hasLinkSuccess } = useClientState()
   return (
     <Card className="border-border/60 shadow-sm">
       <CardHeader>
@@ -43,7 +44,7 @@ export function ProviderCard({
         <div>
           <h2 className="text-base font-semibold">
             Current Delegations{" "}
-            {stateParam && (
+            {hasLinkSuccess && (
               <LinkSuccessAlert
                 trigger={
                   <Button variant="outline" size="sm" className="ml-1">

@@ -105,3 +105,10 @@ data:
         }
       ]
     }
+  # the client picker's description and uri for each client, by client_id (clients.client_id).
+  # Empty, every client is listed without a uri and the picker stays hidden; add an entry
+  # (see deploy/clients.sample.json) for each gateway the dev database has.
+  clients.json: |
+    {
+      "clients": []
+    }
