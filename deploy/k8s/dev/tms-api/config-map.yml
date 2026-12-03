@@ -23,7 +23,7 @@ data:
       level: info
       appenders:
         - stdout
-  institutions.json: |
+  institutions.json: | # json
     {
       "institutions": [
         {

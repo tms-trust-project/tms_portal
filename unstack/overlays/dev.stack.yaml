@@ -1,6 +1,6 @@
 vars:
   environment: dev
-  tms-redirect-uri: https://tms-portal.savanna.tacc.cloud
+  tms-redirect-uri: https://tms-portal-dev.savanna.tacc.cloud
 
 components:
   - name: db
@@ -9,3 +9,8 @@ components:
       setup: "./scripts/setupTmsPortalPg.sh"
       seed: cat {{ paths.secrets-dir }}/{{ vars.db-seed-data-filename }} | kubectl exec -i deploy/tms-postgres-18 -- psql -U tms tms_db
       migrate: ./scripts/migrate.sh -b {{ vars.migrations-branch }}
+      create-data: >-
+        ./scripts/createConfigData.sh
+        -v {{ paths.tms-config-seed-vars-file }}
+        -o {{ paths.secrets-dir }}/{{ vars.db-seed-data-filename }}
+        -u https://tms-portal-dev.savanna.tacc.cloud
