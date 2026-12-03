@@ -1,6 +1,6 @@
 vars:
   environment: dev
-  tms-redirect-uri: https://tms-dev.savanna.tacc.cloud
+  tms-redirect-uri: https://tms-portal.savanna.tacc.cloud
 
 components:
   - name: db

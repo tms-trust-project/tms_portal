@@ -14,7 +14,7 @@ spec:
       containers:
       - name: tms-api
         image: tapis/tms-api:dev
-        imagePullPolicy: Never 
+        imagePullPolicy: Always 
         resources: {}
         ports:
         - name: tms-api
