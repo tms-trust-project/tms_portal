@@ -2,6 +2,7 @@ pub mod allowed_redirect;
 pub mod auth_code_data;
 pub mod authorization_code_gateway;
 pub mod client;
+pub mod client_display;
 pub mod delegation;
 pub mod identity_porvider;
 pub mod institution;

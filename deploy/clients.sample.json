@@ -1,0 +1,14 @@
+{
+  "clients": [
+    {
+      "client_id": "<TAPIS_AUTH_CLIENT_ID value>",
+      "description": "Tapis linktest tenant",
+      "uri": "https://linktest.develop.tapis.io/"
+    },
+    {
+      "client_id": "linktest",
+      "description": "The science gateway for the XYZ project.",
+      "uri": "http://localhost:8000"
+    }
+  ]
+}

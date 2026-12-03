@@ -1,12 +1,19 @@
 use crate::obj_model;
 use crate::services::client_service::ClientDetail as ClientDetailOutput;
+use crate::services::client_service::ClientListing;
 use serde::Serialize;
 use utoipa::ToSchema;
 
 #[derive(Debug, Hash, Serialize, ToSchema, Clone, PartialEq, Eq)]
 pub struct Client {
+    /// The client's client_id, the id the other /clients routes take.
     pub id: String,
     pub name: String,
+    /// From the clients configuration file; null when it has no entry for the client.
+    pub description: Option<String>,
+    /// The gateway's web address, from the clients configuration file; null when it has no
+    /// entry for the client.
+    pub uri: Option<String>,
     pub enabled: bool,
     pub created: String,
     pub updated: String,
@@ -17,10 +24,22 @@ impl From<obj_model::client::Client> for Client {
         Client {
             id: value.client_id,
             name: value.name,
+            description: None,
+            uri: None,
             enabled: value.enabled,
             created: value.created.to_rfc3339(),
             updated: value.updated.to_rfc3339(),
         }
+    }
+}
+
+impl From<ClientListing> for Client {
+    fn from(value: ClientListing) -> Self {
+        let (description, uri) = match value.display {
+            Some(display) => (display.description, display.uri),
+            None => (None, None),
+        };
+        Client { description, uri, ..Client::from(value.client) }
     }
 }
 

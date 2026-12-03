@@ -323,14 +323,27 @@ components:
       properties:
         created:
           type: string
+        description:
+          type:
+          - string
+          - 'null'
+          description: From the clients configuration file; null when it has no entry for the client.
         enabled:
           type: boolean
         id:
           type: string
+          description: The client's client_id, the id the other /clients routes take.
         name:
           type: string
         updated:
           type: string
+        uri:
+          type:
+          - string
+          - 'null'
+          description: |-
+            The gateway's web address, from the clients configuration file; null when it has no
+            entry for the client.
     ClientDetails:
       type: object
       required:

@@ -108,6 +108,40 @@ const delegationsStub = {
   ],
 }
 
+const clientsStub = {
+  status: "200 OK",
+  result: [
+    {
+      id: "linktest",
+      name: "Link Test",
+      description: "The science gateway for the XYZ project.",
+      uri: "http://localhost:8000",
+      enabled: true,
+      created: "2026-11-01T00:00:00+00:00",
+      updated: "2026-11-01T00:00:00+00:00",
+    },
+    {
+      // not in the server's clients configuration file
+      id: "tms",
+      name: "Tms Service",
+      description: null,
+      uri: null,
+      enabled: true,
+      created: "2026-11-01T00:00:00+00:00",
+      updated: "2026-11-01T00:00:00+00:00",
+    },
+    {
+      id: "retired",
+      name: "Retired Gateway",
+      description: "A gateway that has been switched off.",
+      uri: "http://localhost:8001",
+      enabled: false,
+      created: "2026-11-01T00:00:00+00:00",
+      updated: "2026-11-01T00:00:00+00:00",
+    },
+  ],
+}
+
 export const handlers = [
   // Add global delay of 5ms to prevent skipping render of loading states
   http.all("*", async () => {
@@ -162,4 +196,7 @@ export const handlers = [
       })
     }
   ),
+  http.get("/clients", () => {
+    return HttpResponse.json(clientsStub)
+  }),
 ]
