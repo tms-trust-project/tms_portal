@@ -43,7 +43,7 @@ programs:
 components:
   - name: api
     description: Builds, tests, documents, and deploys the TMS API.
-    aliases: []
+    aliases: ["tms-api", "tms-portal"]
     labels: []
     rootDir: services/tms-api
     commands:
@@ -96,6 +96,13 @@ sequences:
     description: Runs the TMS API test suite.
     callables:
       - c.api.test
+
+  restart-api:
+    description: Restarts the TMS API.
+    callables:
+      - c.api.stop
+      - c.api.start
+    continueOnError: true
 
   cycle-api:
     description: Rebuilds, reloads, and restarts the TMS API.
