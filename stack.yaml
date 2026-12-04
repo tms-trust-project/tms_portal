@@ -135,7 +135,7 @@ sequences:
   init-db:
     description: Starts, initializes, migrates, and seeds the database.
     callables:
-      - c.db.setup
+      - c.db.start
       - c.migrator.migrate
       - c.db.create-data
       - c.db.seed
