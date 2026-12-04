@@ -1,0 +1,25 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: tms-migrator
+spec:
+  template:
+    spec:
+      containers:
+      - name: tms-migrator
+        image: tapis/tms-migrator:local
+        env:
+        - name: RUST_BACKTRACE
+          value: "1"
+        - name: TMS_PORTAL_DB_HOST
+          value: "host.minikube.internal"
+        - name: TMS_PORTAL_DB_NAME
+          value: "tms_db"
+        - name: TMS_PORTAL_DB_USER
+          value: "tms"
+        - name: TMS_PORTAL_DB_PASSWORD 
+          valueFrom:
+            secretKeyRef:
+              name: tms-secrets
+              key: postgres-tms-user-password
+      restartPolicy: Never

@@ -1,4 +1,5 @@
-use super::{build_database_url, parse_login_redirect_uri};
+use super::parse_login_redirect_uri;
+use tms_shared::infra::db::build_database_url;
 
 #[test]
 fn an_unset_or_blank_redirect_uri_is_none() {

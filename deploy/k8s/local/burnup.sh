@@ -12,6 +12,9 @@ kubectl apply -f "$SCRIPT_DIR/secrets.yml"
 #./burnup.sh
 #kubectl rollout status deployment/tms-postgres --timeout=5m
 
+# Create the secrets
+"$SCRIPT_DIR"/migrator/run.sh
+
 # Start tms portal
 cd "$SCRIPT_DIR/tms-api/"
 ./burnup.sh

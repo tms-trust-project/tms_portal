@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use anyhow::Context;
 use axum::body::Body;
-use tms_api::config::{init_db, init_logging};
+use tms_api::config::init_logging;
 use tms_api::infra::auth::authorization_code_gateway::ReqwestAuthorizationCodeExchangeGateway;
 use tms_api::infra::persistence::{
     allowed_redirect_repository::PostgresAllowedRedirectRepository,
@@ -29,7 +29,7 @@ use tms_api::services::institution_service::InstitutionService;
 use tms_api::services::login_service::LoginService;
 use tms_api::utils::app_error::AppError;
 use tms_api::utils::configuration::Configuration;
-use tms_api::{AppState, database_url, login_redirect_uri_from_env};
+use tms_api::{AppState, login_redirect_uri_from_env};
 //use axum_extra::extract::cookie::Key;
 use axum::handler::HandlerWithoutStateExt;
 use axum::middleware::Next;
@@ -45,13 +45,15 @@ use tower_http::trace::TraceLayer;
 use tracing::instrument;
 use utoipa::OpenApi;
 use uuid::Uuid;
+use tms_shared::infra::db::init_db;
 
 #[tokio::main]
 #[instrument]
 async fn main() -> anyhow::Result<()> {
-    // the url has the database password, so it's never printed or logged
-    let database_url_string = database_url()?;
-    let db_pool = init_db(&database_url_string).await;
+    let db_pool = init_db()
+        .await
+        .map_err(|e| anyhow::anyhow!("Failed to connect to database: {}", e.to_string()))?;
+
     let mut config = Configuration::get(&db_pool).await?;
     if let Ok(config_directory) = std::env::var("TMS_PORTAL_CONFIG_DIR") {
         config.runtime_config.config_directory = config_directory;

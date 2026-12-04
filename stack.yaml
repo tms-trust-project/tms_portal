@@ -72,7 +72,14 @@ components:
       setup: "./scripts/setupTmsPortalPg.sh"
       create-data: ./scripts/createConfigData.sh -v {{ paths.tms-config-seed-vars-file }} -o {{ paths.secrets-dir }}/{{ vars.db-seed-data-filename }}
       seed: cat {{ paths.secrets-dir }}/{{ vars.db-seed-data-filename }} | docker exec -i tms_portal_postgres psql -U tms tms_db
-      migrate: ./scripts/migrate.sh -b {{ vars.migrations-branch }}
+
+  - name: migrator
+    description: A job for running the migrations
+    rootDir: services/migrator
+    commands:
+      build: "{{ programs.docker }} build -f {{ self.rootDir }}/Dockerfile -t tapis/tms-migrator:{{ vars.environment }} ."
+      load: "{{ programs.minikube }} image load tapis/tms-migrator:{{ vars.environment }} --overwrite"
+      migrate: "./deploy/k8s/{{ vars.environment }}/migrator/run.sh"
 
   - name: ui
     description: Builds the TMS Portal web client in a Node.js container.
@@ -82,7 +89,7 @@ components:
     rootDir: client
     commands:
       # builds the UI in docker for vars.tms-redirect-uri (see scripts/setupClient.sh)
-      run: REDIRECT_URI="{{ vars.tms-redirect-uri }}" ./scripts/setupClient.sh
+      run-client: REDIRECT_URI="{{ vars.tms-redirect-uri }}" ./scripts/setupClient.sh
 
   - name: secrets
     description: Applies environment-specific Kubernetes secrets.
@@ -129,7 +136,7 @@ sequences:
     description: Starts, initializes, migrates, and seeds the database.
     callables:
       - c.db.setup
-      - c.db.migrate
+      - c.migrator.migrate
       - c.db.create-data
       - c.db.seed
 
