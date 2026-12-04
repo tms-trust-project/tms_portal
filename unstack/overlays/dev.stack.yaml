@@ -14,7 +14,7 @@ components:
         -o {{ paths.secrets-dir }}/{{ vars.db-seed-data-filename }}
         -u https://tms-portal-dev.savanna.tacc.cloud
       nuke:
-        command: ./deploy/k8s/{{ vars.env }}/postgres/nuke.sh
+        command: ./deploy/k8s/{{ vars.environment }}/postgres/nuke.sh
         confirmation:
           expect: NUKE
           message: Are you sure you want to delete the TMS database and all of its data?
