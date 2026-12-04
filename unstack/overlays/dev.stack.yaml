@@ -13,6 +13,11 @@ components:
         -v {{ paths.tms-config-seed-vars-file }}
         -o {{ paths.secrets-dir }}/{{ vars.db-seed-data-filename }}
         -u https://tms-portal-dev.savanna.tacc.cloud
+      nuke:
+        command: ./deploy/k8s/{{ vars.env }}/postgres/nuke.sh
+        confirmation:
+          expect: NUKE
+          message: Are you sure you want to delete the TMS database and all of its data?
 
   - name: migrator
     description: A job for running the migrations
