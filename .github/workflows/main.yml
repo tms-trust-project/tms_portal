@@ -38,6 +38,15 @@ jobs:
     with:
       image_name: tapis/tms-api
       image_tag: ${{ needs.resolve-image-tag.outputs.image_tag }}
+
+  tms-migrator:
+    needs:
+      - resolve-image-tag
+    secrets: inherit
+    uses: ./.github/workflows/migrator.yml
+    with:
+      image_name: tapis/tms-migrator
+      image_tag: ${{ needs.resolve-image-tag.outputs.image_tag }}
       
   tms-ui:
-      uses: ./.github/workflows/client-ci.yml
+    uses: ./.github/workflows/client-ci.yml

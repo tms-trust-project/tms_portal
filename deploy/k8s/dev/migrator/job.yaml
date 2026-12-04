@@ -22,4 +22,4 @@ spec:
             secretKeyRef:
               name: tms-secrets
               key: postgres-tms-user-password
-      restartPolicy: Always
+      restartPolicy: Never
