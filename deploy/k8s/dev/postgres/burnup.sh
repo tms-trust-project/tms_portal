@@ -13,4 +13,4 @@ kubectl delete configmap tms-init-db-configmap --ignore-not-found
 kubectl create configmap tms-init-db-configmap --from-file "$SCRIPT_DIR/init-db.sh"
 
 kubectl apply -f "$SCRIPT_DIR/init-db-job.yml"
-kubectl wait --for=condition=complete --timeout=5m job/tms-migrator
+kubectl wait --for=condition=complete --timeout=5m job/tms-init-db
