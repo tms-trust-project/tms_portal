@@ -49,7 +49,7 @@ programs:
     command: uvx openapi-python-client
     checks:
       uv-installed: uvx --version >/dev/null
-  pydantic-sdk-generator:
+  openapi-generator-cli:
     command: uvx openapi-generator-cli
     checks:
       uv-installed: uvx --version >/dev/null
@@ -136,12 +136,25 @@ components:
     rootDir: "sdks/tms-api-pydantic"
     commands:
       gen: |
-        {{ programs.pydantic-sdk-generator }} generate \
+        {{ programs.openapi-generator-cli }} generate \
           --skip-validate-spec \
           -i {{ paths.specs-dir }}/tms-api-openapi.yaml \
           -g python \
           -o {{ self.rootDir }} \
           --additional-properties=packageName=tms_api_pydantic,projectName={{ self.name }},packageVersion=0.1.0,library=httpx
+
+  - name: tms-api-ts
+    description: Typescript HTTP client generated for the TMS API
+    aliases: []
+    rootDir: "sdks/tms-api-ts"
+    commands:
+      gen: |
+        {{ programs.openapi-generator-cli }} generate \
+          --skip-validate-spec \
+          -i {{ paths.specs-dir }}/tms-api-openapi.yaml \
+          -g typescript-fetch \
+          -o {{ self.rootDir }} \
+          --additional-properties=npmName=tms-api-ts,npmVersion=0.1.0,supportsES6=true
 
 
 sequences:
