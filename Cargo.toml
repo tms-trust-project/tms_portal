@@ -4,7 +4,8 @@ members = [
     "services/tms-api",
     "services/migrator",
     "libs/tms_lib",
-    "libs/tms_proc_macros", "libs/tms_shared",
+    "libs/tms_proc_macros",
+    "libs/tms_shared",
 ]
 
 [workspace.dependencies]
