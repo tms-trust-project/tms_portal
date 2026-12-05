@@ -35,3 +35,9 @@ sequences:
       - c.migrator.migrate
       - c.db.create-data
       - c.db.seed
+
+  init:
+    description: Initializes the entire TMS project
+    callables:
+      - s.init-db
+      - c.api.start
