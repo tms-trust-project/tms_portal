@@ -8,3 +8,4 @@ client/coverage/
 client/.env*.local
 # the root dist is a local symlink to client/dist
 dist
+sdks
