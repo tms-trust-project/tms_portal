@@ -48,7 +48,11 @@ programs:
   python-sdk-generator:
     command: uvx openapi-python-client
     checks:
-      uvx-installed: uvx --version >/dev/null
+      uv-installed: uvx --version >/dev/null
+  pydantic-sdk-generator:
+    command: uvx openapi-generator-cli
+    checks:
+      uv-installed: uvx --version >/dev/null
 
 components:
   - name: api
@@ -122,9 +126,23 @@ components:
     commands:
       gen: |
         {{ programs.python-sdk-generator }} generate --path {{ paths.specs-dir }}/tms-api-openapi.yaml \
-        --output-path {{ self.rootDir }} \
-        --meta uv \
-        --overwrite
+          --output-path {{ self.rootDir }} \
+          --meta uv \
+          --overwrite
+
+  - name: tms-api-pydantic
+    description: Python HTTP client generated for the TMS API
+    aliases: []
+    rootDir: "sdks/tms-api-pydantic"
+    commands:
+      gen: |
+        {{ programs.pydantic-sdk-generator }} generate \
+          --skip-validate-spec \
+          -i {{ paths.specs-dir }}/tms-api-openapi.yaml \
+          -g python \
+          -o {{ self.rootDir }} \
+          --additional-properties=packageName=tms_api_pydantic,projectName={{ self.name }},packageVersion=0.1.0,library=httpx
+
 
 sequences:
   test:
