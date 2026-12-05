@@ -45,6 +45,10 @@ programs:
     command: oas3-gen
     checks:
       installed: oas3-gen --version >/dev/null
+  python-sdk-generator:
+    command: uvx openapi-python-client
+    checks:
+      uvx-installed: uvx --version >/dev/null
 
 components:
   - name: api
@@ -110,6 +114,17 @@ components:
     rootDir: "sdks/tms-api-rs"
     commands:
       gen: "{{ programs.rust-sdk-generator }} generate client-mod -i {{ paths.specs-dir }}/tms-api-openapi.yaml -o {{ self.rootDir }} --workspace"
+
+  - name: tms-api-py
+    description: Python HTTP client generated for the TMS API
+    aliases: []
+    rootDir: "sdks/tms-api-py"
+    commands:
+      gen: |
+        {{ programs.python-sdk-generator }} generate --path {{ paths.specs-dir }}/tms-api-openapi.yaml \
+        --output-path {{ self.rootDir }} \
+        --meta uv \
+        --overwrite
 
 sequences:
   test:
