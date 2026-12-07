@@ -5,6 +5,7 @@ use axum::http::header::{AUTHORIZATION, LOCATION};
 use axum::http::{HeaderMap, StatusCode};
 use axum_extra::extract::CookieJar;
 use axum_extra::extract::cookie::Cookie;
+use tms_lib::http::requests::TmsErrorResponse;
 
 use crate::AppState;
 use crate::presentation::http::v1::utils::tms_response::TmsResponse;
@@ -19,6 +20,26 @@ Authorization: Bearer header, or the token cookie (from the browser).  The answe
 303 to Globus's sign-out page (see LoginService::logout), so the browser follows it with
 a GET.
  */
+/// Revoke the current TMS token, clear its cookie, and start identity-provider logout.
+#[utoipa::path(
+    post,
+    path = "/logout",
+    tag = "Login",
+    params(
+        ("Authorization" = Option<String>, Header, description = "Optional TMS bearer token")
+    ),
+    responses(
+        (
+            status = 303,
+            description = "Redirect to the login identity provider's logout page"
+        ),
+        (
+            status = 500,
+            description = "Logout could not be completed",
+            body = TmsErrorResponse
+        )
+    )
+)]
 #[axum::debug_handler]
 pub async fn logout(
     State(app_state): State<AppState>,

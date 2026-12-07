@@ -1,6 +1,7 @@
 use serde::Deserialize;
+use utoipa::{IntoParams, ToSchema};
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct AuthorizeRequest {
     // where to go after the login; must be one of the tms client's allowed redirects.  A
     // web client built with REDIRECT_URI sends it; without it the server's REDIRECT_URI is
@@ -16,7 +17,8 @@ pub struct AuthorizeRequest {
 
 // /logout/idp, which Globus's sign-out page links to: the institution (from the TMS token)
 // whose own IdP sign-out page to go to
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct LogoutIdpRequest {
     pub institution: String,
 }

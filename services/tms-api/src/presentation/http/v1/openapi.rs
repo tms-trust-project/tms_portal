@@ -14,6 +14,11 @@ use super::institutions::handlers::{
     get_institution_by_id::__path_get_institution_by_id,
     list_institutions::__path_list_institutions,
 };
+use super::login::handlers::{
+    list_identity_providers::__path_list_identity_providers, login::__path_login,
+    login_callback::__path_login_callback, logout::__path_logout, logout_idp::__path_logout_idp,
+    whoami::__path_whoami,
+};
 use super::oauth2::handlers::{
     authorize_oauth::__path_authorize_oauth, create_oauth_token::__path_create_oauth_token,
     oauth_callback::__path_oauth_callback,
@@ -34,6 +39,12 @@ use super::oauth2::handlers::{
         list_allowed_redirects_for_client,
         get_institution_by_id,
         list_institutions,
+        login,
+        login_callback,
+        logout,
+        logout_idp,
+        whoami,
+        list_identity_providers,
         authorize_oauth,
         create_oauth_token,
         oauth_callback

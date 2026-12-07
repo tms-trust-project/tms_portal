@@ -1,19 +1,17 @@
-use axum::Router;
-use axum::routing::{get, post};
+use utoipa_axum::router::OpenApiRouter;
+use utoipa_axum::routes;
 
 use crate::AppState;
 use crate::presentation::http::v1::login::handlers::{
-    list_identity_providers::list_identity_providers, login::login, login_callback::login_callback,
-    logout::logout, logout_idp::logout_idp, whoami::whoami,
+    list_identity_providers, login, login_callback, logout, logout_idp, whoami,
 };
 
-pub async fn router() -> Router<AppState> {
-    Router::new()
-        .route("/login", post(login))
-        .route("/login", get(login))
-        .route("/logout", post(logout))
-        .route("/logout/idp", get(logout_idp))
-        .route("/login/whoami", get(whoami))
-        .route("/login/callback", get(login_callback))
-        .route("/login/idps", get(list_identity_providers))
+pub async fn router() -> OpenApiRouter<AppState> {
+    OpenApiRouter::new()
+        .routes(routes!(login::login))
+        .routes(routes!(logout::logout))
+        .routes(routes!(logout_idp::logout_idp))
+        .routes(routes!(whoami::whoami))
+        .routes(routes!(login_callback::login_callback))
+        .routes(routes!(list_identity_providers::list_identity_providers))
 }

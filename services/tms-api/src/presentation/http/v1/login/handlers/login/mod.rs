@@ -9,6 +9,7 @@ use axum::http::header::LOCATION;
 use axum_extra::extract::CookieJar;
 use axum_extra::extract::cookie::Cookie;
 use log::warn;
+use tms_lib::http::requests::TmsErrorResponse;
 use tms_lib::utils::oauth_utils::generate_nonce;
 use tms_lib::utils::service_error::ServiceError;
 use url::Url;
@@ -39,6 +40,37 @@ Every login names an institution (from /institutions).  A login that can't start
 an unusable institution, a bad redirect, the login idp missing)
 goes back to the sign in page with ?error=<code>, which says why.
  */
+/// Start a portal login through an approved institution.
+#[utoipa::path(
+    method(get, post),
+    path = "/login",
+    tag = "Login",
+    request_body(
+        content = AuthorizeRequest,
+        description = "Portal login request",
+        content_type = "application/x-www-form-urlencoded"
+    ),
+    responses(
+        (
+            status = 303,
+            description = "Redirect to the hosted sign-in page when the login cannot start"
+        ),
+        (
+            status = 307,
+            description = "Redirect to the configured login identity provider"
+        ),
+        (
+            status = 400,
+            description = "Invalid login request or redirect URI",
+            body = TmsErrorResponse
+        ),
+        (
+            status = 500,
+            description = "The login could not be started",
+            body = TmsErrorResponse
+        )
+    )
+)]
 #[axum::debug_handler]
 pub async fn login(
     State(app_state): State<AppState>,

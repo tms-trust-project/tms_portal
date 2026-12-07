@@ -164,6 +164,7 @@ async fn main() -> anyhow::Result<()> {
     log_mdc::insert("request_id", "HELLO WORLD");
 
     let delegations_router: Router<AppState> = delegations_router().await.into();
+    let login_router: Router<AppState> = login_router().await.into();
     let oauth_router: Router<AppState> = oauth_router().await.into();
     let openapi_json = ApiDoc::openapi().to_json()?;
 
@@ -171,7 +172,7 @@ async fn main() -> anyhow::Result<()> {
     let app = Router::new()
         //        .merge(auth::router().await)
         .merge(well_known_router().await)
-        .merge(login_router().await)
+        .merge(login_router)
         .merge(institutions_router().await)
         .merge(resources_router().await)
         .merge(oauth_router)

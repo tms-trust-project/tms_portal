@@ -8,6 +8,7 @@ use axum_extra::extract::cookie::Cookie;
 use chrono::{TimeDelta, Utc};
 use log::warn;
 use time::OffsetDateTime;
+use tms_lib::http::requests::TmsErrorResponse;
 
 use crate::AppState;
 use crate::presentation::http::v1::utils::tms_response::TmsResponse;
@@ -23,6 +24,38 @@ and exchanges it for the token from the login idp.  A TMS token is created and
 returned.  A login that is refused, cancelled, fails or expires goes back to the sign in
 page with ?error=<code> instead, which says why.  The state cookie is removed either way.
  */
+/// Complete a portal login after the identity provider redirects back to TMS.
+#[utoipa::path(
+    get,
+    path = "/login/callback",
+    tag = "Login",
+    params(
+        ("code" = Option<String>, Query, description = "Authorization code returned by the identity provider"),
+        ("state" = Option<String>, Query, description = "State returned by the identity provider"),
+        ("error" = Option<String>, Query, description = "OAuth error returned by the identity provider"),
+        ("error_description" = Option<String>, Query, description = "Description of the OAuth error")
+    ),
+    responses(
+        (
+            status = 303,
+            description = "Redirect to the hosted sign-in page after a rejected login"
+        ),
+        (
+            status = 307,
+            description = "Redirect to the validated post-login URI"
+        ),
+        (
+            status = 400,
+            description = "Malformed callback query",
+            body = TmsErrorResponse
+        ),
+        (
+            status = 500,
+            description = "The callback response could not be created",
+            body = TmsErrorResponse
+        )
+    )
+)]
 #[axum::debug_handler]
 pub async fn login_callback(
     State(app_state): State<AppState>,

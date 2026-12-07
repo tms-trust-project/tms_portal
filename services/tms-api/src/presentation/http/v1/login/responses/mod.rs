@@ -1,8 +1,9 @@
 use crate::obj_model;
 use serde::Serialize;
 use serde_json::Value;
+use utoipa::ToSchema;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct WhoAmIResponse {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<Value>,
@@ -24,7 +25,7 @@ impl From<crate::obj_model::login::WhoAmIResponse> for WhoAmIResponse {
     }
 }
 
-#[derive(Debug, Serialize, Hash, Eq, PartialEq, Clone)]
+#[derive(Debug, Serialize, ToSchema, Hash, Eq, PartialEq, Clone)]
 pub struct IdentityProvider {
     pub id: String,
     pub name: String,
