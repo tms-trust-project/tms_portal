@@ -1,4 +1,4 @@
-use super::ResponseType;
+use crate::presentation::http::v1::oauth2::requests::ResponseType;
 
 #[test]
 fn test_response_type_from_str() {

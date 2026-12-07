@@ -39,13 +39,13 @@ use chrono::{TimeDelta, Utc};
 use http::Request;
 use log::{error, warn};
 use tms_lib::utils::service_error::ServiceError::{MethodNotAllowed, NotFound};
+use tms_shared::infra::db::init_db;
 use tokio::spawn;
 use tower_http::services::{ServeDir, ServeFile};
 use tower_http::trace::TraceLayer;
 use tracing::instrument;
 use utoipa::OpenApi;
 use uuid::Uuid;
-use tms_shared::infra::db::init_db;
 
 #[tokio::main]
 #[instrument]
@@ -164,6 +164,7 @@ async fn main() -> anyhow::Result<()> {
     log_mdc::insert("request_id", "HELLO WORLD");
 
     let delegations_router: Router<AppState> = delegations_router().await.into();
+    let oauth_router: Router<AppState> = oauth_router().await.into();
     let openapi_json = ApiDoc::openapi().to_json()?;
 
     // build our application with a single route
@@ -173,7 +174,7 @@ async fn main() -> anyhow::Result<()> {
         .merge(login_router().await)
         .merge(institutions_router().await)
         .merge(resources_router().await)
-        .merge(oauth_router().await)
+        .merge(oauth_router)
         .merge(clients_router().await)
         .merge(delegations_router)
         .layer(middleware::from_fn(|request: Request<Body>, next: Next| async move {

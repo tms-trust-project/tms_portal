@@ -1,4 +1,4 @@
-use super::GrantType;
+use crate::presentation::http::v1::oauth2::requests::GrantType;
 
 #[test]
 fn test_grant_type_from_str() {

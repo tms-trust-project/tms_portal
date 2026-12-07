@@ -14,6 +14,10 @@ use super::institutions::handlers::{
     get_institution_by_id::__path_get_institution_by_id,
     list_institutions::__path_list_institutions,
 };
+use super::oauth2::handlers::{
+    authorize_oauth::__path_authorize_oauth, create_oauth_token::__path_create_oauth_token,
+    oauth_callback::__path_oauth_callback,
+};
 
 #[derive(OpenApi)]
 #[openapi(
@@ -29,7 +33,10 @@ use super::institutions::handlers::{
         list_clients,
         list_allowed_redirects_for_client,
         get_institution_by_id,
-        list_institutions
+        list_institutions,
+        authorize_oauth,
+        create_oauth_token,
+        oauth_callback
     ),
     components(schemas()),
     info(title = "TMS API", version="1.0.0")

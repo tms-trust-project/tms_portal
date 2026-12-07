@@ -5,6 +5,7 @@ use axum_extra::extract::CookieJar;
 use axum_extra::extract::cookie::Cookie;
 use http::StatusCode;
 use http::header::LOCATION;
+use tms_lib::http::requests::TmsErrorResponse;
 
 use crate::AppState;
 use crate::presentation::http::v1::utils::tms_response::TmsResponse;
@@ -17,6 +18,29 @@ use crate::utils::oauth2_authorization_code_utils::{
 // this should really only be called by the oauth redirect from an oauth provider (like globus, etc)
 // It always redirects: to the client with a code, to the client with an RFC 6749 error, or
 // (when the state can't be trusted) to the portal's sign in page.
+/// Complete the upstream identity-provider callback and redirect the browser to the client.
+#[utoipa::path(
+    get,
+    path = "/oauth2/callback",
+    tag = "OAuth",
+    params(
+        ("code" = Option<String>, Query, description = "Authorization code returned by the identity provider"),
+        ("state" = Option<String>, Query, description = "State returned by the identity provider"),
+        ("error" = Option<String>, Query, description = "OAuth error returned by the identity provider"),
+        ("error_description" = Option<String>, Query, description = "Description of the OAuth error")
+    ),
+    responses(
+        (
+            status = 303,
+            description = "Redirect to the client or hosted sign-in page"
+        ),
+        (
+            status = 400,
+            description = "Malformed callback query",
+            body = TmsErrorResponse
+        )
+    )
+)]
 #[axum::debug_handler]
 pub async fn oauth_callback(
     State(app_state): State<AppState>,

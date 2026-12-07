@@ -1,61 +1,46 @@
 use std::collections::HashMap;
-use std::fmt::{Display, Formatter};
 
 use axum::extract::{Query, State};
 use axum_extra::extract::CookieJar;
 use axum_extra::extract::cookie::Cookie;
 use http::StatusCode;
 use http::header::LOCATION;
-use serde::Deserialize;
-use tms_lib::utils::service_error::ServiceError;
-use tms_lib::utils::service_error::ServiceError::BadRequest;
+use tms_lib::http::requests::TmsErrorResponse;
 
 use crate::AppState;
+use crate::presentation::http::v1::oauth2::requests::{OAuthAuthorizeRequest, ResponseType};
 use crate::presentation::http::v1::utils::tms_response::TmsResponse;
 use crate::services::oauth2_service::{AuthorizeCodeRequest, AuthorizeOutcome, authorize_code};
 use crate::utils::app_error::AppError;
 use crate::utils::oauth2_authorization_code_utils::{ROOT_COOKIE_PATH, STATE_COOKIE_NAME};
 
-// ResponseType enum for authorize endpoint
-#[derive(Eq, PartialEq, Debug, Deserialize)]
-pub enum ResponseType {
-    #[serde(rename = "code")]
-    Code,
-}
-
-// Convert string to ResponseType enum
-impl TryFrom<&str> for ResponseType {
-    type Error = ServiceError;
-
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
-        match value {
-            v if v.eq_ignore_ascii_case("code") => Ok(ResponseType::Code),
-            _ => Err(BadRequest(format!("Unknown ResponseType {}", value))),
-        }
-    }
-}
-
-impl Display for ResponseType {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        match self {
-            ResponseType::Code => write!(f, "code"),
-        }
-    }
-}
-
-// params for authorize request
-#[derive(Debug, Deserialize)]
-pub struct OAuthAuthorizeRequest {
-    response_type: ResponseType,
-    client_id: String,
-    redirect_uri: String,
-    scope: Option<String>,
-    state: Option<String>,
-    // an institution from /institutions.  Without one the browser goes to the portal's
-    // institution picker, which sends the request back with it.
-    institution: Option<String>,
-}
-
+/// Start an OAuth 2.0 authorization-code flow for a registered TMS client.
+#[utoipa::path(
+    get,
+    path = "/oauth2/authorize",
+    tag = "OAuth",
+    params(OAuthAuthorizeRequest),
+    responses(
+        (
+            status = 303,
+            description = "Redirect to the hosted institution picker or back to the client"
+        ),
+        (
+            status = 307,
+            description = "Redirect to the configured login identity provider"
+        ),
+        (
+            status = 400,
+            description = "Invalid authorization request or redirect URI",
+            body = TmsErrorResponse
+        ),
+        (
+            status = 500,
+            description = "The authorization request could not be processed",
+            body = TmsErrorResponse
+        )
+    )
+)]
 #[axum::debug_handler]
 pub async fn authorize_oauth(
     State(app_state): State<AppState>,
