@@ -8,22 +8,22 @@ config:
 overlays:
   minikube: 
     description: Local overlay
-    path: ./unstack/overlays/minikube.stack.yaml
+    path: ./deploy/k8s/minikube/stack.yaml
     autodetectChecks:
       - command -v kubectl >/dev/null 2>&1 || exit 2
       - test "$(kubectl config current-context)" = "minikube"
   dev:
-    path: ./unstack/overlays/dev.stack.yaml
+    path: ./deploy/k8s/dev/stack.yaml
     autodetectChecks:
       - command -v kubectl >/dev/null 2>&1 || exit 2
       - test "$(kubectl config current-context)" = "tms-dev-tms-dev-cluster.local"
   staging:
-    path: ./unstack/overlays/staging.stack.yaml
+    path: ./deploy/k8s/staging/stack.yaml
     autodetectChecks:
       - command -v kubectl >/dev/null 2>&1 || exit 2
       - test "$(kubectl config current-context)" = "tms-staging-tms-staging-cluster.local"
   production:
-    path: ./unstack/overlays/production.stack.yaml
+    path: ./deploy/k8s/production/stack.yaml
     autodetectChecks:
       - command -v kubectl >/dev/null 2>&1 || exit 2
       - test "$(kubectl config current-context)" = "tms-tms-cluster.local"

@@ -10,9 +10,9 @@ components:
       seed: cat {{ paths.secrets-dir }}/{{ vars.db-seed-data-filename }} | kubectl exec -i deploy/tms-postgres-18 -- psql -U tms tms_db
       create-data: >-
         ./scripts/createConfigData.sh
-        -v {{ paths.tms-config-seed-vars-file }}
-        -o {{ paths.secrets-dir }}/{{ vars.db-seed-data-filename }}
-        -u https://tms-portal-dev.savanna.tacc.cloud
+          -v {{ paths.tms-config-seed-vars-file }}
+          -o {{ paths.secrets-dir }}/{{ vars.db-seed-data-filename }}
+          -u https://tms-portal-dev.savanna.tacc.cloud
       nuke:
         command: ./deploy/k8s/{{ vars.environment }}/postgres/nuke.sh
         confirmation:
