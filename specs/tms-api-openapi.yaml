@@ -269,8 +269,617 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TmsErrorResponse'
+  /login:
+    get:
+      tags:
+      - Login
+      summary: Start a portal login through an approved institution.
+      operationId: login
+      requestBody:
+        description: Portal login request
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AuthorizeRequest'
+        required: true
+      responses:
+        '303':
+          description: Redirect to the hosted sign-in page when the login cannot start
+        '307':
+          description: Redirect to the configured login identity provider
+        '400':
+          description: Invalid login request or redirect URI
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+        '500':
+          description: The login could not be started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+    post:
+      tags:
+      - Login
+      summary: Start a portal login through an approved institution.
+      operationId: login
+      requestBody:
+        description: Portal login request
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AuthorizeRequest'
+        required: true
+      responses:
+        '303':
+          description: Redirect to the hosted sign-in page when the login cannot start
+        '307':
+          description: Redirect to the configured login identity provider
+        '400':
+          description: Invalid login request or redirect URI
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+        '500':
+          description: The login could not be started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+  /login/callback:
+    get:
+      tags:
+      - Login
+      summary: Complete a portal login after the identity provider redirects back to TMS.
+      operationId: login_callback
+      parameters:
+      - name: code
+        in: query
+        description: Authorization code returned by the identity provider
+        required: false
+        schema:
+          type: string
+      - name: state
+        in: query
+        description: State returned by the identity provider
+        required: false
+        schema:
+          type: string
+      - name: error
+        in: query
+        description: OAuth error returned by the identity provider
+        required: false
+        schema:
+          type: string
+      - name: error_description
+        in: query
+        description: Description of the OAuth error
+        required: false
+        schema:
+          type: string
+      responses:
+        '303':
+          description: Redirect to the hosted sign-in page after a rejected login
+        '307':
+          description: Redirect to the validated post-login URI
+        '400':
+          description: Malformed callback query
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+        '500':
+          description: The callback response could not be created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+  /login/idps:
+    get:
+      tags:
+      - Login
+      summary: List identity providers configured for TMS login.
+      operationId: list_identity_providers
+      responses:
+        '200':
+          description: Login identity providers listed
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/IdentityProvider'
+                uniqueItems: true
+        '500':
+          description: The identity providers could not be listed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+  /login/whoami:
+    get:
+      tags:
+      - Login
+      summary: Return identity information from the authenticated user's TMS token.
+      operationId: whoami
+      responses:
+        '200':
+          description: Authenticated identity returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WhoAmIResponse'
+        '401':
+          description: The TMS token is missing or invalid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+        '500':
+          description: Identity information could not be returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+  /logout:
+    post:
+      tags:
+      - Login
+      summary: Revoke the current TMS token, clear its cookie, and start identity-provider logout.
+      operationId: logout
+      parameters:
+      - name: Authorization
+        in: header
+        description: Optional TMS bearer token
+        required: false
+        schema:
+          type:
+          - string
+          - 'null'
+      responses:
+        '303':
+          description: Redirect to the login identity provider's logout page
+        '500':
+          description: Logout could not be completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+  /logout/idp:
+    get:
+      tags:
+      - Login
+      summary: Redirect from Globus logout to the institution's configured identity-provider logout page.
+      operationId: logout_idp
+      parameters:
+      - name: institution
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '303':
+          description: Redirect to the institution identity provider's logout page
+        '500':
+          description: The logout redirect could not be created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+  /oauth2/authorize:
+    get:
+      tags:
+      - OAuth
+      summary: Start an OAuth 2.0 authorization-code flow for a registered TMS client.
+      operationId: authorize_oauth
+      parameters:
+      - name: response_type
+        in: query
+        required: true
+        schema:
+          $ref: '#/components/schemas/ResponseType'
+      - name: client_id
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: redirect_uri
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: scope
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: state
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: institution
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '303':
+          description: Redirect to the hosted institution picker or back to the client
+        '307':
+          description: Redirect to the configured login identity provider
+        '400':
+          description: Invalid authorization request or redirect URI
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+        '500':
+          description: The authorization request could not be processed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+  /oauth2/callback:
+    get:
+      tags:
+      - OAuth
+      summary: Complete the upstream identity-provider callback and redirect the browser to the client.
+      operationId: oauth_callback
+      parameters:
+      - name: code
+        in: query
+        description: Authorization code returned by the identity provider
+        required: false
+        schema:
+          type: string
+      - name: state
+        in: query
+        description: State returned by the identity provider
+        required: false
+        schema:
+          type: string
+      - name: error
+        in: query
+        description: OAuth error returned by the identity provider
+        required: false
+        schema:
+          type: string
+      - name: error_description
+        in: query
+        description: Description of the OAuth error
+        required: false
+        schema:
+          type: string
+      responses:
+        '303':
+          description: Redirect to the client or hosted sign-in page
+        '400':
+          description: Malformed callback query
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+  /oauth2/tokens:
+    post:
+      tags:
+      - OAuth
+      summary: Exchange an OAuth authorization code for a TMS access token.
+      operationId: create_oauth_token
+      requestBody:
+        description: Authorization-code token request
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OAuthTokenRequest'
+        required: true
+      responses:
+        '200':
+          description: Access token issued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OAuthTokenResponse'
+        '400':
+          description: Invalid client, redirect URI, grant type, or authorization code
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+        '500':
+          description: The token could not be issued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+  /resources/providers:
+    get:
+      tags:
+      - Resources
+      summary: List resource providers, optionally restricting the result to providers already linked by the user.
+      operationId: list_resource_providers
+      parameters:
+      - name: linked_only
+        in: query
+        required: false
+        schema:
+          type: boolean
+      responses:
+        '200':
+          description: Resource providers listed
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ResourceProvider'
+                uniqueItems: true
+        '401':
+          description: The TMS token is missing or invalid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+        '500':
+          description: The resource providers could not be listed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+  /resources/providers/authorize:
+    get:
+      tags:
+      - Resources
+      summary: Start OAuth authorization for linking an authenticated user's resource-provider account.
+      operationId: authorize_resource_provider
+      parameters:
+      - name: provider_id
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: redirect_url
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: state
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '307':
+          description: Redirect to the resource provider's authorization endpoint
+        '400':
+          description: Invalid provider or redirect URL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+        '401':
+          description: The TMS token is missing or invalid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+        '500':
+          description: Resource-provider authorization could not be started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+  /resources/providers/callback:
+    get:
+      tags:
+      - Resources
+      summary: Complete a resource-provider OAuth login and link the account to the TMS identity.
+      operationId: resource_provider_callback
+      parameters:
+      - name: code
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: state
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '307':
+          description: Resource-provider account linked and redirected to the validated return URL
+        '401':
+          description: The state cookie is missing or does not match
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+        '500':
+          description: The resource-provider login could not be completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+  /resources/providers/links:
+    get:
+      tags:
+      - Resources
+      summary: List resource-provider accounts linked to the authenticated TMS identity.
+      operationId: list_linked_resource_providers
+      responses:
+        '200':
+          description: Linked resource-provider accounts listed
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ResourceAccountLink'
+                uniqueItems: true
+        '401':
+          description: The TMS token is missing or invalid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+        '500':
+          description: The linked accounts could not be listed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+  /resources/providers/links/{resource_provider_link_id}:
+    delete:
+      tags:
+      - Resources
+      summary: Remove a resource-provider account link from the authenticated TMS identity.
+      operationId: unlink_resource_provider
+      parameters:
+      - name: resource_provider_link_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: Resource-provider account unlinked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceAccountLogin'
+        '401':
+          description: The TMS token is missing or invalid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+        '500':
+          description: The resource-provider account could not be unlinked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+  /resources/{provider_id}/{provider_account_id}:
+    get:
+      tags:
+      - Resources
+      summary: List resources for an account at a resource provider.
+      operationId: get_resource
+      parameters:
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: provider_account_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Resources listed
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Resource'
+                uniqueItems: true
+        '401':
+          description: The TMS token is missing or invalid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+        '500':
+          description: The resources could not be listed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+  /{client_id}/.well-known/openid-configuration:
+    get:
+      tags:
+      - Well Known
+      summary: Return this TMS client's OpenID Connect discovery document.
+      operationId: get_openid_configuration
+      parameters:
+      - name: client_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OpenID Connect configuration returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenidConfiguration'
+        '500':
+          description: The OpenID Connect configuration could not be returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+  /{client_id}/jwks.json:
+    get:
+      tags:
+      - Well Known
+      summary: Return the JSON Web Key Set used to verify TMS tokens issued for a registered client.
+      operationId: get_jwks
+      parameters:
+      - name: client_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: JSON Web Key Set returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JwkSetResponse'
+        '400':
+          description: The client identifier is not registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
+        '500':
+          description: The JSON Web Key Set could not be returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmsErrorResponse'
 components:
   schemas:
+    AccessToken:
+      type: object
+      required:
+      - access_token
+      - expires_at
+      - expires_in
+      - id_token
+      - jti
+      properties:
+        access_token:
+          type: string
+        expires_at:
+          type: string
+        expires_in:
+          type: integer
+          format: int64
+        id_token:
+          type: string
+        jti:
+          type: string
     AddDelegationRequestBody:
       type: object
       required:
@@ -312,6 +921,25 @@ components:
           type: string
         uri:
           type: string
+    AuthorizeRequest:
+      type: object
+      properties:
+        client_name:
+          type:
+          - string
+          - 'null'
+        client_return_uri:
+          type:
+          - string
+          - 'null'
+        institution:
+          type:
+          - string
+          - 'null'
+        redirect_uri:
+          type:
+          - string
+          - 'null'
     Client:
       type: object
       required:
@@ -397,6 +1025,37 @@ components:
           type: string
         redirect_idp_domain:
           type: string
+    GrantType:
+      type: string
+      enum:
+      - authorization_code
+      - refresh_token
+    IdentityProvider:
+      type: object
+      required:
+      - id
+      - name
+      - clientId
+      - oauth2TokenUrl
+      - created
+      - updated
+      properties:
+        clientId:
+          type: string
+        created:
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        oauth2TokenUrl:
+          type: string
+        updated:
+          type: string
+        userInfoUrl:
+          type:
+          - string
+          - 'null'
     IdpConfig:
       type: object
       properties:
@@ -420,6 +1079,183 @@ components:
           $ref: '#/components/schemas/IdpConfig'
         name:
           type: string
+    JsonWebKeyResponse:
+      type: object
+      required:
+      - kty
+      properties:
+        alg:
+          type:
+          - string
+          - 'null'
+        e:
+          type:
+          - string
+          - 'null'
+        kid:
+          type:
+          - string
+          - 'null'
+        kty:
+          type: string
+        n:
+          type:
+          - string
+          - 'null'
+        use:
+          type:
+          - string
+          - 'null'
+    JwkSetResponse:
+      type: object
+      required:
+      - keys
+      properties:
+        keys:
+          type: array
+          items:
+            $ref: '#/components/schemas/JsonWebKeyResponse'
+    OAuthTokenRequest:
+      type: object
+      required:
+      - client_id
+      - client_secret
+      - grant_type
+      - redirect_uri
+      properties:
+        client_id:
+          type: string
+        client_secret:
+          type: string
+        code:
+          type:
+          - string
+          - 'null'
+        grant_type:
+          $ref: '#/components/schemas/GrantType'
+        redirect_uri:
+          type: string
+        refresh_token:
+          type:
+          - string
+          - 'null'
+    OAuthTokenResponse:
+      type: object
+      required:
+      - access_token
+      properties:
+        access_token:
+          $ref: '#/components/schemas/AccessToken'
+    OpenidConfiguration:
+      type: object
+      required:
+      - issuer
+      - authorization_endpoint
+      - token_endpoint
+      - revocation_endpoint
+      - jwks_uri
+      properties:
+        authorization_endpoint:
+          type: string
+        issuer:
+          type: string
+        jwks_uri:
+          type: string
+        revocation_endpoint:
+          type: string
+        token_endpoint:
+          type: string
+    Resource:
+      type: object
+      required:
+      - id
+      - name
+      - description
+      - provider_id
+      - provider_account_id
+      - provider_name
+      properties:
+        description:
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        provider_account_id:
+          type: string
+        provider_id:
+          type: string
+        provider_name:
+          type: string
+    ResourceAccountLink:
+      type: object
+      required:
+      - id
+      - tms_identity
+      - rp_account
+      - rp_id
+      - resource_provider_name
+      - last_login
+      - enabled
+      properties:
+        enabled:
+          type: boolean
+        id:
+          type: integer
+          format: int32
+        last_login:
+          type: string
+        resource_provider_name:
+          type: string
+        rp_account:
+          type: string
+        rp_id:
+          type: string
+        tms_identity:
+          type: string
+    ResourceAccountLogin:
+      type: object
+      required:
+      - id
+      - tms_identity
+      - rp_id
+      - rp_account
+      - last_login
+      - enabled
+      properties:
+        enabled:
+          type: boolean
+        id:
+          type: integer
+          format: int32
+        last_login:
+          type: string
+        rp_account:
+          type: string
+        rp_id:
+          type: string
+        tms_identity:
+          type: string
+    ResourceProvider:
+      type: object
+      required:
+      - id
+      - name
+      - clientId
+      - oauth2TokenUrl
+      properties:
+        clientId:
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        oauth2TokenUrl:
+          type: string
+        userInfoUrl:
+          type:
+          - string
+          - 'null'
     TmsErrorResponse:
       type: object
       required:
@@ -430,4 +1266,13 @@ components:
           type: string
         status:
           type: string
+    WhoAmIResponse:
+      type: object
+      required:
+      - username
+      properties:
+        idpDisplayName: {}
+        name: {}
+        organization: {}
+        username: {}
 
