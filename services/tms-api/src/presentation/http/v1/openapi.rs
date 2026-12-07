@@ -23,6 +23,17 @@ use super::oauth2::handlers::{
     authorize_oauth::__path_authorize_oauth, create_oauth_token::__path_create_oauth_token,
     oauth_callback::__path_oauth_callback,
 };
+use super::resources::handlers::{
+    authorize_resource_provider::__path_authorize_resource_provider,
+    get_resource::__path_get_resource,
+    list_linked_resource_providers::__path_list_linked_resource_providers,
+    list_resource_providers::__path_list_resource_providers,
+    resource_provider_callback::__path_resource_provider_callback,
+    unlink_resource_provider::__path_unlink_resource_provider,
+};
+use super::well_known::handlers::{
+    get_jwks::__path_get_jwks, get_openid_configuration::__path_get_openid_configuration,
+};
 
 #[derive(OpenApi)]
 #[openapi(
@@ -47,7 +58,15 @@ use super::oauth2::handlers::{
         list_identity_providers,
         authorize_oauth,
         create_oauth_token,
-        oauth_callback
+        oauth_callback,
+        authorize_resource_provider,
+        get_resource,
+        list_linked_resource_providers,
+        list_resource_providers,
+        resource_provider_callback,
+        unlink_resource_provider,
+        get_jwks,
+        get_openid_configuration
     ),
     components(schemas()),
     info(title = "TMS API", version="1.0.0")

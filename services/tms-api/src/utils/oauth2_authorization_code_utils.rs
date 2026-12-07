@@ -13,12 +13,6 @@ pub const CLIENT_ID_TMS: &str = "tms";
 pub const TOKEN_COOKIE_NAME: &str = "tmstoken";
 pub const STATE_COOKIE_NAME: &str = "state_cookie";
 
-#[derive(Debug, Deserialize)]
-pub struct AuthCodeQueryParams {
-    pub code: String,
-    pub state: String,
-}
-
 // the login identity provider's redirect to /login/callback: a code and the state, or an
 // error (RFC 6749 4.1.2.1), e.g. access_denied when the user cancels
 #[derive(Debug, Deserialize)]
@@ -27,11 +21,6 @@ pub struct LoginCallbackQueryParams {
     pub state: Option<String>,
     pub error: Option<String>,
     pub error_description: Option<String>,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct ListResourceProviderRequestParams {
-    pub linked_only: Option<bool>,
 }
 
 #[derive(Debug, Deserialize, Serialize)]

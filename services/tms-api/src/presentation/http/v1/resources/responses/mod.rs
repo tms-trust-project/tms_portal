@@ -1,7 +1,8 @@
 use crate::obj_model;
 use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
 
-#[derive(Debug, Serialize, Deserialize, Hash, Eq, PartialEq, Clone)]
+#[derive(Debug, Serialize, Deserialize, ToSchema, Hash, Eq, PartialEq, Clone)]
 pub struct ResourceAccountLogin {
     pub id: i32,
     pub tms_identity: String,
@@ -23,7 +24,7 @@ impl From<obj_model::resource::ResourceProviderLogin> for ResourceAccountLogin {
         }
     }
 }
-#[derive(Debug, Serialize, Deserialize, Hash, Eq, PartialEq, Clone)]
+#[derive(Debug, Serialize, Deserialize, ToSchema, Hash, Eq, PartialEq, Clone)]
 pub struct ResourceAccountLink {
     pub id: i32,
     pub tms_identity: String,
@@ -46,7 +47,7 @@ impl From<&obj_model::resource::ResourceAccountLink> for ResourceAccountLink {
         }
     }
 }
-#[derive(Debug, Serialize, Hash, Eq, PartialEq, Clone)]
+#[derive(Debug, Serialize, ToSchema, Hash, Eq, PartialEq, Clone)]
 pub struct ResourceProvider {
     pub id: String,
     pub name: String,
@@ -70,7 +71,7 @@ impl From<&obj_model::identity_provider::IdentityProvider> for ResourceProvider 
     }
 }
 
-#[derive(Debug, Hash, Serialize, Clone, PartialEq, Eq)]
+#[derive(Debug, Hash, Serialize, ToSchema, Clone, PartialEq, Eq)]
 pub struct Resource {
     pub id: String,
     pub name: String,

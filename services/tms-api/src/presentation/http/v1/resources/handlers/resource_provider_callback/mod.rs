@@ -6,21 +6,46 @@ use axum::http::header::LOCATION;
 use axum_extra::extract::CookieJar;
 use axum_extra::extract::cookie::Cookie;
 use reqwest::StatusCode;
+use tms_lib::http::requests::TmsErrorResponse;
 use tms_lib::utils::service_error::ServiceError::Unauthorized;
 
 use crate::AppState;
+use crate::presentation::http::v1::resources::requests::ResourceProviderCallbackRequest;
 use crate::presentation::http::v1::resources::utils::{RP_COOKIE_PATH, get_rp_state_cookie_name};
 use crate::presentation::http::v1::utils::tms_response::TmsResponse;
 use crate::services::resource_service::get_resource_provider_token;
 use crate::utils::app_error::AppError;
-use crate::utils::oauth2_authorization_code_utils::{AuthCodeQueryParams, OAuth2State};
+use crate::utils::oauth2_authorization_code_utils::OAuth2State;
 use crate::utils::state_utils::decode_state;
 
+/// Complete a resource-provider OAuth login and link the account to the TMS identity.
+#[utoipa::path(
+    get,
+    path = "/resources/providers/callback",
+    tag = "Resources",
+    params(ResourceProviderCallbackRequest),
+    responses(
+        (
+            status = 307,
+            description = "Resource-provider account linked and redirected to the validated return URL"
+        ),
+        (
+            status = 401,
+            description = "The state cookie is missing or does not match",
+            body = TmsErrorResponse
+        ),
+        (
+            status = 500,
+            description = "The resource-provider login could not be completed",
+            body = TmsErrorResponse
+        )
+    )
+)]
 #[axum::debug_handler]
 pub async fn resource_provider_callback(
     State(app_state): State<AppState>,
     jar: CookieJar,
-    query_params: Query<AuthCodeQueryParams>,
+    query_params: Query<ResourceProviderCallbackRequest>,
 ) -> anyhow::Result<(CookieJar, TmsResponse<()>), AppError> {
     let decoded_state: OAuth2State =
         decode_state(&app_state.config.state_key, &query_params.state).await?;

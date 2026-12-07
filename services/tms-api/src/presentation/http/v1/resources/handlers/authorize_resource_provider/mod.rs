@@ -4,8 +4,10 @@ use axum::extract::{Query, State};
 use axum_extra::extract::CookieJar;
 use axum_extra::extract::cookie::Cookie;
 use reqwest::StatusCode;
+use tms_lib::http::requests::TmsErrorResponse;
 
 use crate::AppState;
+use crate::presentation::http::v1::resources::requests::ResourceProviderAuthorizeRequest;
 use crate::presentation::http::v1::resources::utils::{RP_COOKIE_PATH, get_rp_state_cookie_name};
 use crate::presentation::http::v1::utils::tms_response::TmsResponse;
 use crate::services::resource_service::get_authenticate_redirect_info;
@@ -13,15 +15,34 @@ use crate::utils::app_error::AppError;
 use crate::utils::jwt_utils::JwtValidator;
 use crate::utils::oauth2_authorization_code_utils::CLIENT_ID_TMS;
 
-use serde::Deserialize;
-
-#[derive(Debug, Deserialize, Clone)]
-pub struct ResourceProviderAuthorizeRequest {
-    pub provider_id: String,
-    pub redirect_url: String,
-    pub state: Option<String>,
-}
-
+/// Start OAuth authorization for linking an authenticated user's resource-provider account.
+#[utoipa::path(
+    get,
+    path = "/resources/providers/authorize",
+    tag = "Resources",
+    params(ResourceProviderAuthorizeRequest),
+    responses(
+        (
+            status = 307,
+            description = "Redirect to the resource provider's authorization endpoint"
+        ),
+        (
+            status = 400,
+            description = "Invalid provider or redirect URL",
+            body = TmsErrorResponse
+        ),
+        (
+            status = 401,
+            description = "The TMS token is missing or invalid",
+            body = TmsErrorResponse
+        ),
+        (
+            status = 500,
+            description = "Resource-provider authorization could not be started",
+            body = TmsErrorResponse
+        )
+    )
+)]
 #[axum::debug_handler]
 pub async fn authorize_resource_provider(
     State(app_state): State<AppState>,

@@ -166,15 +166,17 @@ async fn main() -> anyhow::Result<()> {
     let delegations_router: Router<AppState> = delegations_router().await.into();
     let login_router: Router<AppState> = login_router().await.into();
     let oauth_router: Router<AppState> = oauth_router().await.into();
+    let resources_router: Router<AppState> = resources_router().await.into();
+    let well_known_router: Router<AppState> = well_known_router().await.into();
     let openapi_json = ApiDoc::openapi().to_json()?;
 
     // build our application with a single route
     let app = Router::new()
         //        .merge(auth::router().await)
-        .merge(well_known_router().await)
+        .merge(well_known_router)
         .merge(login_router)
         .merge(institutions_router().await)
-        .merge(resources_router().await)
+        .merge(resources_router)
         .merge(oauth_router)
         .merge(clients_router().await)
         .merge(delegations_router)

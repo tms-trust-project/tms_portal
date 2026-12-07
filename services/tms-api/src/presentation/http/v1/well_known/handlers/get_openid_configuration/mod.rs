@@ -1,20 +1,13 @@
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
-use serde::{Deserialize, Serialize};
+use tms_lib::http::requests::TmsErrorResponse;
 use tracing::debug;
 
 use crate::AppState;
 use crate::presentation::http::v1::utils::tms_response::TmsResponse;
+use crate::presentation::http::v1::well_known::requests::WellKnownClientPathParams;
+use crate::presentation::http::v1::well_known::responses::OpenidConfiguration;
 use crate::utils::app_error::AppError;
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct OpenidConfiguration {
-    issuer: String,                 // "issuer": "https://auth.globus.org",
-    authorization_endpoint: String, // "authorization_endpoint": "https://auth.globus.org/v2/oauth2/authorize",
-    token_endpoint: String,         //"token_endpoint": "https://auth.globus.org/v2/oauth2/token",
-    revocation_endpoint: String, // "revocation_endpoint": "https://auth.globus.org/v2/oauth2/token/revoke",
-    jwks_uri: String,            // "jwks_uri": "https://auth.globus.org/jwk.json",
-}
 // more stuff we might add one day
 // "response_types_supported": [
 // "code",
@@ -48,11 +41,31 @@ pub struct OpenidConfiguration {
 //     "subject_types_supported" : ["public"]
 // }
 
+/// Return this TMS client's OpenID Connect discovery document.
+#[utoipa::path(
+    get,
+    path = "/{client_id}/.well-known/openid-configuration",
+    tag = "Well Known",
+    params(WellKnownClientPathParams),
+    responses(
+        (
+            status = 200,
+            description = "OpenID Connect configuration returned",
+            body = OpenidConfiguration
+        ),
+        (
+            status = 500,
+            description = "The OpenID Connect configuration could not be returned",
+            body = TmsErrorResponse
+        )
+    )
+)]
 #[axum::debug_handler]
 pub async fn get_openid_configuration(
-    Path(client_id): Path<String>,
+    Path(params): Path<WellKnownClientPathParams>,
     State(app_state): State<AppState>,
 ) -> Result<TmsResponse<OpenidConfiguration>, AppError> {
+    let client_id = params.client_id;
     let http_config = &app_state.config.http_config;
     let openid_configuration = OpenidConfiguration {
         issuer: http_config.base_url.clone(),
