@@ -224,6 +224,18 @@ sequences:
     description: Generates the OpenAPI specification from the API source.
     callables:
       - c.api.generate-spec
+
+  generate-sdks:
+    aliases:
+      - gen-sdks
+    description: Generates the OpenAPI specification and all TMS API SDKs.
+    callables:
+      - s.generate-specs
+      - c.tms-api-rs.gen
+      - c.tms-api-py.gen
+      - c.tms-api-pydantic.gen
+      - c.tms-api-ts.gen
+      - c.tms-api-java.gen
       
   init-db:
     description: Starts, initializes, migrates, and seeds the database.
