@@ -45,7 +45,7 @@ impl Display for ResponseType {
 
 // params for authorize request
 #[derive(Debug, Deserialize)]
-pub(crate) struct OAuthAuthorizeRequest {
+pub struct OAuthAuthorizeRequest {
     response_type: ResponseType,
     client_id: String,
     redirect_uri: String,

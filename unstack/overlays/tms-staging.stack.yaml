@@ -1,0 +1,3 @@
+vars:
+  environment: staging
+  tms-redirect-uri: https://tms-portal-stage.savanna.tacc.cloud
