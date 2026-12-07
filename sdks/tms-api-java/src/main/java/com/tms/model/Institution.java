@@ -39,7 +39,7 @@ import com.tms.ApiClient;
   Institution.JSON_PROPERTY_IDP_CONFIG,
   Institution.JSON_PROPERTY_NAME
 })
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", date = "2026-12-06T19:40:09.021535-06:00[America/Chicago]", comments = "Generator version: 7.28.0")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", date = "2026-12-06T23:17:13.016707-06:00[America/Chicago]", comments = "Generator version: 7.28.0")
 public class Institution {
   public static final String JSON_PROPERTY_ENABLED = "enabled";
   @javax.annotation.Nonnull

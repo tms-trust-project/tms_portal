@@ -11,7 +11,11 @@ description = "Rust client generated from the TMS API OpenAPI document"
 [dependencies]
 anyhow = "1.0"
 http = "1.5"
+indexmap = { version = "2.14", features = ["serde"] }
 oas3-gen-support = "0.29.0"
 reqwest = { version = "0.13", default-features = false, features = ["form", "json", "multipart", "http2", "native-tls", "query", "stream"] }
 serde = { version = "1.0", features = ["derive"] }
-validator = { version = "0.21", features = ["derive"] }
+serde_html_form = { version = "0.4", default-features = false, features = ["ser", "std"] }
+serde_json = { version = "1.0", features = ["preserve_order"] }
+serde_with = { version = "3.24", features = ["base64", "chrono", "indexmap_2"] }
+validator = { version = "0.21", features = ["derive", "indexmap"] }

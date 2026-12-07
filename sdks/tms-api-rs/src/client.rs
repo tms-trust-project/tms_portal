@@ -191,5 +191,329 @@ impl TmsApiClient {
         let response = self.client.get(url).send().await?;
         Ok(GetInstitutionByIdRequest::parse_response(response).await?)
     }
+    /// Start a portal login through an approved institution.
+    ///
+    /// * Path: `GET /login`
+    pub async fn login(
+        &self,
+        request: LoginRequest,
+    ) -> anyhow::Result<ApiResponse<(), TmsErrorResponse>> {
+        request.validate().context("parameter validation")?;
+        let mut url = self.base_url.clone();
+        url.path_segments_mut()
+            .map_err(|()| anyhow::anyhow!("URL cannot be a base"))?
+            .push("login");
+        let response = self.client.get(url).form(&request.body).send().await?;
+        Ok(LoginRequest::parse_response(response).await?)
+    }
+    /// Start a portal login through an approved institution.
+    ///
+    /// * Path: `POST /login`
+    pub async fn login_2(
+        &self,
+        request: Login2Request,
+    ) -> anyhow::Result<ApiResponse<(), TmsErrorResponse>> {
+        request.validate().context("parameter validation")?;
+        let mut url = self.base_url.clone();
+        url.path_segments_mut()
+            .map_err(|()| anyhow::anyhow!("URL cannot be a base"))?
+            .push("login");
+        let response = self.client.post(url).form(&request.body).send().await?;
+        Ok(Login2Request::parse_response(response).await?)
+    }
+    /// Complete a portal login after the identity provider redirects back to TMS.
+    ///
+    /// * Path: `GET /login/callback`
+    pub async fn login_callback(
+        &self,
+        request: LoginCallbackRequest,
+    ) -> anyhow::Result<ApiResponse<(), TmsErrorResponse>> {
+        request.validate().context("parameter validation")?;
+        let mut url = self.base_url.clone();
+        url.path_segments_mut()
+            .map_err(|()| anyhow::anyhow!("URL cannot be a base"))?
+            .push("login")
+            .push("callback");
+        serde::Serialize::serialize(
+                &request.query,
+                serde_html_form::Serializer::new(&mut url.query_pairs_mut()),
+            )
+            .context("encoding query parameters")?;
+        if url.query() == Some("") {
+            url.set_query(None);
+        }
+        let response = self.client.get(url).send().await?;
+        Ok(LoginCallbackRequest::parse_response(response).await?)
+    }
+    /// List identity providers configured for TMS login.
+    ///
+    /// * Path: `GET /login/idps`
+    pub async fn list_identity_providers(
+        &self,
+        request: ListIdentityProvidersRequest,
+    ) -> anyhow::Result<ApiResponse<Idp200Response, TmsErrorResponse>> {
+        request.validate().context("parameter validation")?;
+        let mut url = self.base_url.clone();
+        url.path_segments_mut()
+            .map_err(|()| anyhow::anyhow!("URL cannot be a base"))?
+            .push("login")
+            .push("idps");
+        let response = self.client.get(url).send().await?;
+        Ok(ListIdentityProvidersRequest::parse_response(response).await?)
+    }
+    /// Return identity information from the authenticated user's TMS token.
+    ///
+    /// * Path: `GET /login/whoami`
+    pub async fn whoami(
+        &self,
+        request: WhoamiRequest,
+    ) -> anyhow::Result<ApiResponse<WhoAmIResponse, TmsErrorResponse>> {
+        request.validate().context("parameter validation")?;
+        let mut url = self.base_url.clone();
+        url.path_segments_mut()
+            .map_err(|()| anyhow::anyhow!("URL cannot be a base"))?
+            .push("login")
+            .push("whoami");
+        let response = self.client.get(url).send().await?;
+        Ok(WhoamiRequest::parse_response(response).await?)
+    }
+    /// Revoke the current TMS token, clear its cookie, and start identity-provider logout.
+    ///
+    /// * Path: `POST /logout`
+    pub async fn logout(
+        &self,
+        request: LogoutRequest,
+    ) -> anyhow::Result<ApiResponse<(), TmsErrorResponse>> {
+        request.validate().context("parameter validation")?;
+        let mut url = self.base_url.clone();
+        url.path_segments_mut()
+            .map_err(|()| anyhow::anyhow!("URL cannot be a base"))?
+            .push("logout");
+        let response = self.client.post(url).send().await?;
+        Ok(LogoutRequest::parse_response(response).await?)
+    }
+    /// Redirect from Globus logout to the institution's configured identity-provider logout page.
+    ///
+    /// * Path: `GET /logout/idp`
+    pub async fn logout_idp(
+        &self,
+        request: LogoutIdpRequest,
+    ) -> anyhow::Result<ApiResponse<(), TmsErrorResponse>> {
+        request.validate().context("parameter validation")?;
+        let mut url = self.base_url.clone();
+        url.path_segments_mut()
+            .map_err(|()| anyhow::anyhow!("URL cannot be a base"))?
+            .push("logout")
+            .push("idp");
+        serde::Serialize::serialize(
+                &request.query,
+                serde_html_form::Serializer::new(&mut url.query_pairs_mut()),
+            )
+            .context("encoding query parameters")?;
+        if url.query() == Some("") {
+            url.set_query(None);
+        }
+        let response = self.client.get(url).send().await?;
+        Ok(LogoutIdpRequest::parse_response(response).await?)
+    }
+    /// Complete the upstream identity-provider callback and redirect the browser to the client.
+    ///
+    /// * Path: `GET /oauth2/callback`
+    pub async fn oauth_callback(
+        &self,
+        request: OauthCallbackRequest,
+    ) -> anyhow::Result<ApiResponse<(), TmsErrorResponse>> {
+        request.validate().context("parameter validation")?;
+        let mut url = self.base_url.clone();
+        url.path_segments_mut()
+            .map_err(|()| anyhow::anyhow!("URL cannot be a base"))?
+            .push("oauth2")
+            .push("callback");
+        serde::Serialize::serialize(
+                &request.query,
+                serde_html_form::Serializer::new(&mut url.query_pairs_mut()),
+            )
+            .context("encoding query parameters")?;
+        if url.query() == Some("") {
+            url.set_query(None);
+        }
+        let response = self.client.get(url).send().await?;
+        Ok(OauthCallbackRequest::parse_response(response).await?)
+    }
+    /// Exchange an OAuth authorization code for a TMS access token.
+    ///
+    /// * Path: `POST /oauth2/tokens`
+    pub async fn create_oauth_token(
+        &self,
+        request: CreateOauthTokenRequest,
+    ) -> anyhow::Result<ApiResponse<OAuthTokenResponse, TmsErrorResponse>> {
+        request.validate().context("parameter validation")?;
+        let mut url = self.base_url.clone();
+        url.path_segments_mut()
+            .map_err(|()| anyhow::anyhow!("URL cannot be a base"))?
+            .push("oauth2")
+            .push("tokens");
+        let response = self.client.post(url).json(&request.body).send().await?;
+        Ok(CreateOauthTokenRequest::parse_response(response).await?)
+    }
+    /// List resource providers, optionally restricting the result to providers already linked by the user.
+    ///
+    /// * Path: `GET /resources/providers`
+    pub async fn list_resource_providers(
+        &self,
+        request: ListResourceProvidersRequest,
+    ) -> anyhow::Result<ApiResponse<Provider200Response, TmsErrorResponse>> {
+        request.validate().context("parameter validation")?;
+        let mut url = self.base_url.clone();
+        url.path_segments_mut()
+            .map_err(|()| anyhow::anyhow!("URL cannot be a base"))?
+            .push("resources")
+            .push("providers");
+        serde::Serialize::serialize(
+                &request.query,
+                serde_html_form::Serializer::new(&mut url.query_pairs_mut()),
+            )
+            .context("encoding query parameters")?;
+        if url.query() == Some("") {
+            url.set_query(None);
+        }
+        let response = self.client.get(url).send().await?;
+        Ok(ListResourceProvidersRequest::parse_response(response).await?)
+    }
+    /// Start OAuth authorization for linking an authenticated user's resource-provider account.
+    ///
+    /// * Path: `GET /resources/providers/authorize`
+    pub async fn authorize_resource_provider(
+        &self,
+        request: AuthorizeResourceProviderRequest,
+    ) -> anyhow::Result<ApiResponse<(), TmsErrorResponse>> {
+        request.validate().context("parameter validation")?;
+        let mut url = self.base_url.clone();
+        url.path_segments_mut()
+            .map_err(|()| anyhow::anyhow!("URL cannot be a base"))?
+            .push("resources")
+            .push("providers")
+            .push("authorize");
+        serde::Serialize::serialize(
+                &request.query,
+                serde_html_form::Serializer::new(&mut url.query_pairs_mut()),
+            )
+            .context("encoding query parameters")?;
+        if url.query() == Some("") {
+            url.set_query(None);
+        }
+        let response = self.client.get(url).send().await?;
+        Ok(AuthorizeResourceProviderRequest::parse_response(response).await?)
+    }
+    /// Complete a resource-provider OAuth login and link the account to the TMS identity.
+    ///
+    /// * Path: `GET /resources/providers/callback`
+    pub async fn resource_provider_callback(
+        &self,
+        request: ResourceProviderCallbackRequest,
+    ) -> anyhow::Result<ApiResponse<(), TmsErrorResponse>> {
+        request.validate().context("parameter validation")?;
+        let mut url = self.base_url.clone();
+        url.path_segments_mut()
+            .map_err(|()| anyhow::anyhow!("URL cannot be a base"))?
+            .push("resources")
+            .push("providers")
+            .push("callback");
+        serde::Serialize::serialize(
+                &request.query,
+                serde_html_form::Serializer::new(&mut url.query_pairs_mut()),
+            )
+            .context("encoding query parameters")?;
+        if url.query() == Some("") {
+            url.set_query(None);
+        }
+        let response = self.client.get(url).send().await?;
+        Ok(ResourceProviderCallbackRequest::parse_response(response).await?)
+    }
+    /// List resource-provider accounts linked to the authenticated TMS identity.
+    ///
+    /// * Path: `GET /resources/providers/links`
+    pub async fn list_linked_resource_providers(
+        &self,
+        request: ListLinkedResourceProvidersRequest,
+    ) -> anyhow::Result<ApiResponse<Link200Response, TmsErrorResponse>> {
+        request.validate().context("parameter validation")?;
+        let mut url = self.base_url.clone();
+        url.path_segments_mut()
+            .map_err(|()| anyhow::anyhow!("URL cannot be a base"))?
+            .push("resources")
+            .push("providers")
+            .push("links");
+        let response = self.client.get(url).send().await?;
+        Ok(ListLinkedResourceProvidersRequest::parse_response(response).await?)
+    }
+    /// Remove a resource-provider account link from the authenticated TMS identity.
+    ///
+    /// * Path: `DELETE /resources/providers/links/{resource_provider_link_id}`
+    pub async fn unlink_resource_provider(
+        &self,
+        request: UnlinkResourceProviderRequest,
+    ) -> anyhow::Result<ApiResponse<ResourceAccountLogin, TmsErrorResponse>> {
+        request.validate().context("parameter validation")?;
+        let mut url = self.base_url.clone();
+        url.path_segments_mut()
+            .map_err(|()| anyhow::anyhow!("URL cannot be a base"))?
+            .push("resources")
+            .push("providers")
+            .push("links")
+            .push(&request.path.resource_provider_link_id.to_string());
+        let response = self.client.delete(url).send().await?;
+        Ok(UnlinkResourceProviderRequest::parse_response(response).await?)
+    }
+    /// List resources for an account at a resource provider.
+    ///
+    /// * Path: `GET /resources/{provider_id}/{provider_account_id}`
+    pub async fn get_resource(
+        &self,
+        request: GetResourceRequest,
+    ) -> anyhow::Result<ApiResponse<Resource200Response, TmsErrorResponse>> {
+        request.validate().context("parameter validation")?;
+        let mut url = self.base_url.clone();
+        url.path_segments_mut()
+            .map_err(|()| anyhow::anyhow!("URL cannot be a base"))?
+            .push("resources")
+            .push(&request.path.provider_id.to_string())
+            .push(&request.path.provider_account_id.to_string());
+        let response = self.client.get(url).send().await?;
+        Ok(GetResourceRequest::parse_response(response).await?)
+    }
+    /// Return this TMS client's OpenID Connect discovery document.
+    ///
+    /// * Path: `GET /{client_id}/.well-known/openid-configuration`
+    pub async fn get_openid_configuration(
+        &self,
+        request: GetOpenidConfigurationRequest,
+    ) -> anyhow::Result<ApiResponse<OpenidConfiguration, TmsErrorResponse>> {
+        request.validate().context("parameter validation")?;
+        let mut url = self.base_url.clone();
+        url.path_segments_mut()
+            .map_err(|()| anyhow::anyhow!("URL cannot be a base"))?
+            .push(&request.path.client_id.to_string())
+            .push(".well-known")
+            .push("openid-configuration");
+        let response = self.client.get(url).send().await?;
+        Ok(GetOpenidConfigurationRequest::parse_response(response).await?)
+    }
+    /// Return the JSON Web Key Set used to verify TMS tokens issued for a registered client.
+    ///
+    /// * Path: `GET /{client_id}/jwks.json`
+    pub async fn get_jwks(
+        &self,
+        request: GetJwksRequest,
+    ) -> anyhow::Result<ApiResponse<JwkSetResponse, TmsErrorResponse>> {
+        request.validate().context("parameter validation")?;
+        let mut url = self.base_url.clone();
+        url.path_segments_mut()
+            .map_err(|()| anyhow::anyhow!("URL cannot be a base"))?
+            .push(&request.path.client_id.to_string())
+            .push("jwks.json");
+        let response = self.client.get(url).send().await?;
+        Ok(GetJwksRequest::parse_response(response).await?)
+    }
 }
 

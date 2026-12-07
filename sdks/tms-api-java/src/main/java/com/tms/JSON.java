@@ -26,7 +26,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", date = "2026-12-06T19:40:09.021535-06:00[America/Chicago]", comments = "Generator version: 7.28.0")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", date = "2026-12-06T23:17:13.016707-06:00[America/Chicago]", comments = "Generator version: 7.28.0")
 public class JSON {
   private ObjectMapper mapper;
 
@@ -82,7 +82,7 @@ public class JSON {
   /**
    * Helper class to register the discriminator mappings.
    */
-  @javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", date = "2026-12-06T19:40:09.021535-06:00[America/Chicago]", comments = "Generator version: 7.28.0")
+  @javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", date = "2026-12-06T23:17:13.016707-06:00[America/Chicago]", comments = "Generator version: 7.28.0")
   private static class ClassDiscriminatorMapping {
     // The model class name.
     Class<?> modelClass;

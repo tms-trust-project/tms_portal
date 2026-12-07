@@ -4,7 +4,7 @@ TMS API
 
 - API version: 1.0.0
 
-- Build date: 2026-12-06T19:40:09.021535-06:00[America/Chicago]
+- Build date: 2026-12-06T23:17:13.016707-06:00[America/Chicago]
 
 - Generator version: 7.28.0
 
@@ -127,10 +127,47 @@ Class | Method | HTTP request | Description
 *InstitutionsApi* | [**getInstitutionByIdWithHttpInfo**](docs/InstitutionsApi.md#getInstitutionByIdWithHttpInfo) | **GET** /institutions/{institution_id} | Find an institution by its institution identifier.
 *InstitutionsApi* | [**listInstitutions**](docs/InstitutionsApi.md#listInstitutions) | **GET** /institutions | List all institutions.
 *InstitutionsApi* | [**listInstitutionsWithHttpInfo**](docs/InstitutionsApi.md#listInstitutionsWithHttpInfo) | **GET** /institutions | List all institutions.
+*LoginApi* | [**listIdentityProviders**](docs/LoginApi.md#listIdentityProviders) | **GET** /login/idps | List identity providers configured for TMS login.
+*LoginApi* | [**listIdentityProvidersWithHttpInfo**](docs/LoginApi.md#listIdentityProvidersWithHttpInfo) | **GET** /login/idps | List identity providers configured for TMS login.
+*LoginApi* | [**login**](docs/LoginApi.md#login) | **GET** /login | Start a portal login through an approved institution.
+*LoginApi* | [**loginWithHttpInfo**](docs/LoginApi.md#loginWithHttpInfo) | **GET** /login | Start a portal login through an approved institution.
+*LoginApi* | [**loginCallback**](docs/LoginApi.md#loginCallback) | **GET** /login/callback | Complete a portal login after the identity provider redirects back to TMS.
+*LoginApi* | [**loginCallbackWithHttpInfo**](docs/LoginApi.md#loginCallbackWithHttpInfo) | **GET** /login/callback | Complete a portal login after the identity provider redirects back to TMS.
+*LoginApi* | [**login_0**](docs/LoginApi.md#login_0) | **POST** /login | Start a portal login through an approved institution.
+*LoginApi* | [**login_0WithHttpInfo**](docs/LoginApi.md#login_0WithHttpInfo) | **POST** /login | Start a portal login through an approved institution.
+*LoginApi* | [**logout**](docs/LoginApi.md#logout) | **POST** /logout | Revoke the current TMS token, clear its cookie, and start identity-provider logout.
+*LoginApi* | [**logoutWithHttpInfo**](docs/LoginApi.md#logoutWithHttpInfo) | **POST** /logout | Revoke the current TMS token, clear its cookie, and start identity-provider logout.
+*LoginApi* | [**logoutIdp**](docs/LoginApi.md#logoutIdp) | **GET** /logout/idp | Redirect from Globus logout to the institution&#39;s configured identity-provider logout page.
+*LoginApi* | [**logoutIdpWithHttpInfo**](docs/LoginApi.md#logoutIdpWithHttpInfo) | **GET** /logout/idp | Redirect from Globus logout to the institution&#39;s configured identity-provider logout page.
+*LoginApi* | [**whoami**](docs/LoginApi.md#whoami) | **GET** /login/whoami | Return identity information from the authenticated user&#39;s TMS token.
+*LoginApi* | [**whoamiWithHttpInfo**](docs/LoginApi.md#whoamiWithHttpInfo) | **GET** /login/whoami | Return identity information from the authenticated user&#39;s TMS token.
+*OAuthApi* | [**authorizeOauth**](docs/OAuthApi.md#authorizeOauth) | **GET** /oauth2/authorize | Start an OAuth 2.0 authorization-code flow for a registered TMS client.
+*OAuthApi* | [**authorizeOauthWithHttpInfo**](docs/OAuthApi.md#authorizeOauthWithHttpInfo) | **GET** /oauth2/authorize | Start an OAuth 2.0 authorization-code flow for a registered TMS client.
+*OAuthApi* | [**createOauthToken**](docs/OAuthApi.md#createOauthToken) | **POST** /oauth2/tokens | Exchange an OAuth authorization code for a TMS access token.
+*OAuthApi* | [**createOauthTokenWithHttpInfo**](docs/OAuthApi.md#createOauthTokenWithHttpInfo) | **POST** /oauth2/tokens | Exchange an OAuth authorization code for a TMS access token.
+*OAuthApi* | [**oauthCallback**](docs/OAuthApi.md#oauthCallback) | **GET** /oauth2/callback | Complete the upstream identity-provider callback and redirect the browser to the client.
+*OAuthApi* | [**oauthCallbackWithHttpInfo**](docs/OAuthApi.md#oauthCallbackWithHttpInfo) | **GET** /oauth2/callback | Complete the upstream identity-provider callback and redirect the browser to the client.
+*ResourcesApi* | [**authorizeResourceProvider**](docs/ResourcesApi.md#authorizeResourceProvider) | **GET** /resources/providers/authorize | Start OAuth authorization for linking an authenticated user&#39;s resource-provider account.
+*ResourcesApi* | [**authorizeResourceProviderWithHttpInfo**](docs/ResourcesApi.md#authorizeResourceProviderWithHttpInfo) | **GET** /resources/providers/authorize | Start OAuth authorization for linking an authenticated user&#39;s resource-provider account.
+*ResourcesApi* | [**getResource**](docs/ResourcesApi.md#getResource) | **GET** /resources/{provider_id}/{provider_account_id} | List resources for an account at a resource provider.
+*ResourcesApi* | [**getResourceWithHttpInfo**](docs/ResourcesApi.md#getResourceWithHttpInfo) | **GET** /resources/{provider_id}/{provider_account_id} | List resources for an account at a resource provider.
+*ResourcesApi* | [**listLinkedResourceProviders**](docs/ResourcesApi.md#listLinkedResourceProviders) | **GET** /resources/providers/links | List resource-provider accounts linked to the authenticated TMS identity.
+*ResourcesApi* | [**listLinkedResourceProvidersWithHttpInfo**](docs/ResourcesApi.md#listLinkedResourceProvidersWithHttpInfo) | **GET** /resources/providers/links | List resource-provider accounts linked to the authenticated TMS identity.
+*ResourcesApi* | [**listResourceProviders**](docs/ResourcesApi.md#listResourceProviders) | **GET** /resources/providers | List resource providers, optionally restricting the result to providers already linked by the user.
+*ResourcesApi* | [**listResourceProvidersWithHttpInfo**](docs/ResourcesApi.md#listResourceProvidersWithHttpInfo) | **GET** /resources/providers | List resource providers, optionally restricting the result to providers already linked by the user.
+*ResourcesApi* | [**resourceProviderCallback**](docs/ResourcesApi.md#resourceProviderCallback) | **GET** /resources/providers/callback | Complete a resource-provider OAuth login and link the account to the TMS identity.
+*ResourcesApi* | [**resourceProviderCallbackWithHttpInfo**](docs/ResourcesApi.md#resourceProviderCallbackWithHttpInfo) | **GET** /resources/providers/callback | Complete a resource-provider OAuth login and link the account to the TMS identity.
+*ResourcesApi* | [**unlinkResourceProvider**](docs/ResourcesApi.md#unlinkResourceProvider) | **DELETE** /resources/providers/links/{resource_provider_link_id} | Remove a resource-provider account link from the authenticated TMS identity.
+*ResourcesApi* | [**unlinkResourceProviderWithHttpInfo**](docs/ResourcesApi.md#unlinkResourceProviderWithHttpInfo) | **DELETE** /resources/providers/links/{resource_provider_link_id} | Remove a resource-provider account link from the authenticated TMS identity.
+*WellKnownApi* | [**getJwks**](docs/WellKnownApi.md#getJwks) | **GET** /{client_id}/jwks.json | Return the JSON Web Key Set used to verify TMS tokens issued for a registered client.
+*WellKnownApi* | [**getJwksWithHttpInfo**](docs/WellKnownApi.md#getJwksWithHttpInfo) | **GET** /{client_id}/jwks.json | Return the JSON Web Key Set used to verify TMS tokens issued for a registered client.
+*WellKnownApi* | [**getOpenidConfiguration**](docs/WellKnownApi.md#getOpenidConfiguration) | **GET** /{client_id}/.well-known/openid-configuration | Return this TMS client&#39;s OpenID Connect discovery document.
+*WellKnownApi* | [**getOpenidConfigurationWithHttpInfo**](docs/WellKnownApi.md#getOpenidConfigurationWithHttpInfo) | **GET** /{client_id}/.well-known/openid-configuration | Return this TMS client&#39;s OpenID Connect discovery document.
 
 
 ## Documentation for Models
 
+ - [AccessToken](docs/AccessToken.md)
  - [AddDelegationRequestBody](docs/AddDelegationRequestBody.md)
  - [AddDelegationResponse](docs/AddDelegationResponse.md)
  - [AllowedRedirect](docs/AllowedRedirect.md)
@@ -138,9 +175,21 @@ Class | Method | HTTP request | Description
  - [ClientDetails](docs/ClientDetails.md)
  - [Delegation](docs/Delegation.md)
  - [GlobusConfiguration](docs/GlobusConfiguration.md)
+ - [GrantType](docs/GrantType.md)
+ - [IdentityProvider](docs/IdentityProvider.md)
  - [IdpConfig](docs/IdpConfig.md)
  - [Institution](docs/Institution.md)
+ - [JsonWebKeyResponse](docs/JsonWebKeyResponse.md)
+ - [JwkSetResponse](docs/JwkSetResponse.md)
+ - [OAuthTokenRequest](docs/OAuthTokenRequest.md)
+ - [OAuthTokenResponse](docs/OAuthTokenResponse.md)
+ - [OpenidConfiguration](docs/OpenidConfiguration.md)
+ - [Resource](docs/Resource.md)
+ - [ResourceAccountLink](docs/ResourceAccountLink.md)
+ - [ResourceAccountLogin](docs/ResourceAccountLogin.md)
+ - [ResourceProvider](docs/ResourceProvider.md)
  - [TmsErrorResponse](docs/TmsErrorResponse.md)
+ - [WhoAmIResponse](docs/WhoAmIResponse.md)
 
 
 <a id="documentation-for-authorization"></a>

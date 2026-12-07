@@ -22,7 +22,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
 /**
  * Abstract class for oneOf,anyOf schemas defined in OpenAPI spec
  */
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", date = "2026-12-06T19:40:09.021535-06:00[America/Chicago]", comments = "Generator version: 7.28.0")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", date = "2026-12-06T23:17:13.016707-06:00[America/Chicago]", comments = "Generator version: 7.28.0")
 public abstract class AbstractOpenApiSchema {
 
     // store the actual instance of the schema/object
