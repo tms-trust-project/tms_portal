@@ -1,0 +1,521 @@
+openapi: 3.1.0
+info:
+  description: ""
+  license:
+    name: ""
+  title: TMS API
+  version: 1.0.0
+servers:
+- description: Local TMS API HTTP server
+  url: http://localhost:3000
+paths:
+  /clients:
+    get:
+      operationId: list_clients
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Client"
+                type: array
+                default: null
+          description: Clients listed
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TmsErrorResponse"
+          description: Internal error
+      summary: List all clients
+      tags:
+      - Clients
+      x-accepts:
+      - application/json
+  /clients/{client_id}:
+    get:
+      operationId: get_client_by_id
+      parameters:
+      - explode: false
+        in: path
+        name: client_id
+        required: true
+        schema:
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientDetails"
+          description: Client found
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TmsErrorResponse"
+          description: Client not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TmsErrorResponse"
+          description: Internal error
+      summary: Find a client by its client identifier.
+      tags:
+      - Clients
+      x-accepts:
+      - application/json
+  /clients/{client_id}/allowed-redirects:
+    get:
+      operationId: list_allowed_redirects_for_client
+      parameters:
+      - explode: false
+        in: path
+        name: client_id
+        required: true
+        schema:
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/AllowedRedirect"
+                type: array
+                default: null
+          description: Allowed Redirects listed
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TmsErrorResponse"
+          description: Internal error
+      summary: List all redirect URIs for a client
+      tags:
+      - Clients
+      x-accepts:
+      - application/json
+  /delegations:
+    get:
+      operationId: list_delegations
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Delegation"
+                type: array
+                default: null
+          description: Delegations listed
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TmsErrorResponse"
+          description: Internal error
+      summary: List all the delegations issued by the the requesting client and tms
+        identity
+      tags:
+      - Delegations
+      x-accepts:
+      - application/json
+    post:
+      operationId: add_delegation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddDelegationRequestBody"
+        description: The client and resource-provider account receiving delegated
+          access
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AddDelegationResponse"
+          description: Delegation created
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TmsErrorResponse"
+          description: The client is not authorized or the resource-provider login
+            is stale
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TmsErrorResponse"
+          description: The delegation could not be created
+      summary: |-
+        Create a delegation after verifying that the authenticated user recently logged in to the
+        requested resource provider.
+      tags:
+      - Delegations
+      x-content-type: application/json
+      x-accepts:
+      - application/json
+  /delegations/{client_name}:
+    get:
+      operationId: list_delegations_by_client_id
+      parameters:
+      - explode: false
+        in: path
+        name: client_name
+        required: true
+        schema:
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Delegation"
+                type: array
+                default: null
+          description: Delegation created
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TmsErrorResponse"
+          description: Unauthorized
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TmsErrorResponse"
+          description: Internal error
+      summary: |-
+        List all the delegations issued for a tms identity by the client identifier provided in the request.
+        Normal clients can only list their own delegations. The TMS client can list delegations for any client.
+      tags:
+      - Delegations
+      x-accepts:
+      - application/json
+  /delegations/{client_name}/{delegation_id}:
+    delete:
+      operationId: delete_delegation
+      parameters:
+      - explode: false
+        in: path
+        name: delegation_id
+        required: true
+        schema:
+          format: int32
+          type: integer
+        style: simple
+      - explode: false
+        in: path
+        name: client_name
+        required: true
+        schema:
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Delegation"
+                type: array
+                default: null
+          description: Delegation created
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TmsErrorResponse"
+          description: Unauthorized
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TmsErrorResponse"
+          description: Internal error
+      summary: Deletes the specified delegation for the
+      tags:
+      - Delegations
+      x-accepts:
+      - application/json
+  /institutions:
+    get:
+      operationId: list_institutions
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Institution"
+                type: array
+                default: null
+          description: Institutions listed
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TmsErrorResponse"
+          description: Internal error
+      summary: List all institutions.
+      tags:
+      - Institutions
+      x-accepts:
+      - application/json
+  /institutions/{institution_id}:
+    get:
+      operationId: get_institution_by_id
+      parameters:
+      - description: Institution identifier
+        explode: false
+        in: path
+        name: institution_id
+        required: true
+        schema:
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Institution"
+          description: Institution found
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TmsErrorResponse"
+          description: Institution not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TmsErrorResponse"
+          description: Internal error
+      summary: Find an institution by its institution identifier.
+      tags:
+      - Institutions
+      x-accepts:
+      - application/json
+components:
+  schemas:
+    AddDelegationRequestBody:
+      example:
+        client_name: client_name
+        resource_provider_account: resource_provider_account
+        resource_provider_id: resource_provider_id
+      properties:
+        client_name:
+          type: string
+        resource_provider_account:
+          type: string
+        resource_provider_id:
+          type: string
+      required:
+      - client_name
+      - resource_provider_account
+      - resource_provider_id
+    AddDelegationResponse:
+      example:
+        result:
+          client_id: client_id
+          client_name: client_name
+          created: created
+          expires_at: expires_at
+          id: 0
+          rp_account: rp_account
+          rp_id: rp_id
+          tms_identity: tms_identity
+          updated: updated
+        status: 0
+      properties:
+        result:
+          $ref: "#/components/schemas/Delegation"
+        status:
+          format: int32
+          minimum: 0
+          type: integer
+      required:
+      - result
+      - status
+    AllowedRedirect:
+      example:
+        client_id: client_id
+        created: created
+        updated: updated
+        uri: uri
+      properties:
+        client_id:
+          type: string
+        created:
+          type: string
+        updated:
+          type: string
+        uri:
+          type: string
+      required:
+      - client_id
+      - created
+      - updated
+      - uri
+    Client:
+      example:
+        created: created
+        enabled: true
+        id: id
+        name: name
+        updated: updated
+      properties:
+        created:
+          type: string
+        enabled:
+          type: boolean
+        id:
+          type: string
+        name:
+          type: string
+        updated:
+          type: string
+      required:
+      - created
+      - enabled
+      - id
+      - name
+      - updated
+    ClientDetails:
+      example:
+        allowed_redirects:
+        - allowed_redirects
+        - allowed_redirects
+        created: created
+        enabled: true
+        id: id
+        name: name
+        updated: updated
+      properties:
+        allowed_redirects:
+          items:
+            type: string
+          type: array
+          default: null
+        created:
+          type: string
+        enabled:
+          type: boolean
+        id:
+          type: string
+        name:
+          type: string
+        updated:
+          type: string
+      required:
+      - allowed_redirects
+      - created
+      - enabled
+      - id
+      - name
+      - updated
+    Delegation:
+      example:
+        client_id: client_id
+        client_name: client_name
+        created: created
+        expires_at: expires_at
+        id: 0
+        rp_account: rp_account
+        rp_id: rp_id
+        tms_identity: tms_identity
+        updated: updated
+      properties:
+        client_id:
+          type: string
+        client_name:
+          type: string
+        created:
+          type: string
+        expires_at:
+          type: string
+        id:
+          format: int32
+          type: integer
+        rp_account:
+          type: string
+        rp_id:
+          type: string
+        tms_identity:
+          type: string
+        updated:
+          type: string
+      required:
+      - client_id
+      - client_name
+      - created
+      - expires_at
+      - id
+      - rp_account
+      - rp_id
+      - tms_identity
+      - updated
+    GlobusConfiguration:
+      properties:
+        idp_logout_url:
+          type: string
+        redirect_idp_domain:
+          type: string
+      required:
+      - idp_logout_url
+      - redirect_idp_domain
+    IdpConfig:
+      example:
+        globus: ""
+      properties:
+        globus:
+          allOf:
+          - $ref: "#/components/schemas/GlobusConfiguration"
+          nullable: true
+    Institution:
+      example:
+        enabled: true
+        id: id
+        idp_config:
+          globus: ""
+        name: name
+      properties:
+        enabled:
+          type: boolean
+        id:
+          type: string
+        idp_config:
+          $ref: "#/components/schemas/IdpConfig"
+        name:
+          type: string
+      required:
+      - enabled
+      - id
+      - idp_config
+      - name
+    TmsErrorResponse:
+      example:
+        message: message
+        status: status
+      properties:
+        message:
+          type: string
+        status:
+          type: string
+      required:
+      - message
+      - status
+
