@@ -30,9 +30,13 @@ jobs:
 
           echo "image_tag=$image_tag" >> "$GITHUB_OUTPUT"
 
+  tms-ui:
+    uses: ./.github/workflows/client-ci.yml
+
   tms-api:
     needs:
       - resolve-image-tag
+      - tms-ui
     secrets: inherit
     uses: ./.github/workflows/tms-api.yml
     with:
@@ -56,6 +60,3 @@ jobs:
     with:
       image_name: tapis/tms-credential-server
       image_tag: ${{ needs.resolve-image-tag.outputs.image_tag }}
-      
-  tms-ui:
-    uses: ./.github/workflows/client-ci.yml
