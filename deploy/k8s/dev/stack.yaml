@@ -35,6 +35,37 @@ components:
       migrate: "./deploy/k8s/{{ vars.environment }}/migrator/run.sh"
 
 sequences:
+  initialize-credential-server:
+    aliases:
+      - init-credential-server
+      - init-cred-server
+      - init-cs
+    description: Stages and starts the dev TMS Credential Server from the published dev image.
+    callables:
+      - c.credential-server.stage
+      - c.credential-server.start
+
+  restart-credential-server:
+    aliases:
+      - restart-cred-server
+      - restart-cs
+    description: Restarts the TMS Credential Server deployment.
+    callables:
+      - c.credential-server.stop
+      - c.credential-server.start
+    continueOnError: true
+
+  cycle-credential-server:
+    aliases:
+      - cycle-cred-server
+      - cycle-cs
+    description: Stages and redeploys the CI/CD-published dev TMS Credential Server image.
+    callables:
+      - c.credential-server.stop
+      - c.credential-server.stage
+      - c.credential-server.start
+    continueOnError: true
+
   init-db:
     description: Starts, initializes, migrates, and seeds the database.
     callables:
@@ -44,7 +75,8 @@ sequences:
       - c.db.seed
 
   init:
-    description: Initializes the entire TMS project
+    description: Initializes the entire TMS project in dev.
     callables:
       - s.init-db
       - c.api.start
+      - s.initialize-credential-server
