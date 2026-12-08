@@ -47,6 +47,15 @@ jobs:
     with:
       image_name: tapis/tms-migrator
       image_tag: ${{ needs.resolve-image-tag.outputs.image_tag }}
+
+  tms-credential-server:
+    needs:
+      - resolve-image-tag
+    secrets: inherit
+    uses: ./.github/workflows/tms-credential-server.yml
+    with:
+      image_name: tapis/tms-credential-server
+      image_tag: ${{ needs.resolve-image-tag.outputs.image_tag }}
       
   tms-ui:
     uses: ./.github/workflows/client-ci.yml
