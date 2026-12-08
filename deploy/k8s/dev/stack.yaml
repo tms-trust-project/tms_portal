@@ -2,6 +2,12 @@ vars:
   environment: dev
   tms-redirect-uri: https://tms-portal-dev.savanna.tacc.cloud
   db-host: tms-postgres-18
+  destructive-operation-message: |
+    =======================================================================================
+    ======= WARNING ======= WARNING ======= WARNING ======= WARNING ======= WARNING =======
+    =======================================================================================
+    ========================== THIS IS A DESTRUCTIVE OPERATION ============================
+    =======================================================================================
 
 components:
   - name: db
@@ -18,11 +24,7 @@ components:
         confirmation:
           expect: NUKE
           message: |
-            =======================================================================================
-            ======= WARNING ======= WARNING ======= WARNING ======= WARNING ======= WARNING =======
-            =======================================================================================
-            ========================== THIS IS A DESTRUCTIVE OPERATION ============================
-            =======================================================================================
+            {{ vars.destructive-operation-message }}
             
             Are you sure you want to delete the TMS database and all of its data?
 
@@ -34,7 +36,29 @@ components:
       load: "{{ programs.minikube }} image load tapis/tms-migrator:{{ vars.environment }} --overwrite"
       migrate: "./deploy/k8s/{{ vars.environment }}/migrator/run.sh"
 
+  - name: credential-server
+    commands:
+      nuke:
+        command: ./deploy/k8s/{{ vars.environment }}/tms-credential-server/nuke.sh
+        confirmation:
+          expect: NUKE
+          message: |
+            {{ vars.destructive-operation-message }}
+
+            Are you sure you want to delete the TMS Credential Server and all of its persisted data?
+
 sequences:
+  destroy:
+    aliases:
+      - destroy-dev
+      - nuke-all
+      - nuke-dev
+    description: Completely removes the API, Credential Server, database, and their persisted dev data.
+    callables:
+      - c.api.stop
+      - c.credential-server.nuke
+      - c.db.nuke
+
   initialize-credential-server:
     aliases:
       - init-credential-server
