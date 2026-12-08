@@ -1,2 +1,2 @@
 ---
-# Empty on purpose. Force unstack to only use the base stack.json
+# Empty on purpose. Unstack will use the base stack.yaml

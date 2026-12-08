@@ -1,0 +1,23 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: tms-server
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-route53-tacc.cloud"
+    nginx.ingress.kubernetes.io/whitelist-source-range: "129.114.0.0/17"
+spec:
+  tls:
+    - hosts:
+        - tms-server-dev.savanna.tacc.cloud
+      secretName: tms-server-dev.savanna.tacc.cloud-tls
+  rules:
+    - host: tms-server-dev.savanna.tacc.cloud
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: tms-server
+                port:
+                  number: 8080

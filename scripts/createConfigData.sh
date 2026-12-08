@@ -224,7 +224,7 @@ fi
 # dollar-quote delimiters in the SQL template untouched.
 VARS_PARAM="${VARS_TO_REPLACE[*]}"
 envsubst "${VARS_PARAM}" \
-  < "${REPO_ROOT}/deploy/tms_portal_dev_config.sql" \
+  < "${REPO_ROOT}/deploy/shared/config.template.sql" \
   > "${OUTPUT_FILE_NAME}"
 
 echo "Generated ${OUTPUT_FILE_NAME}"

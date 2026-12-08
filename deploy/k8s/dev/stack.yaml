@@ -17,7 +17,14 @@ components:
         command: ./deploy/k8s/{{ vars.environment }}/postgres/nuke.sh
         confirmation:
           expect: NUKE
-          message: Are you sure you want to delete the TMS database and all of its data?
+          message: |
+            =======================================================================================
+            ======= WARNING ======= WARNING ======= WARNING ======= WARNING ======= WARNING =======
+            =======================================================================================
+            ========================== THIS IS A DESTRUCTIVE OPERATION ============================
+            =======================================================================================
+            
+            Are you sure you want to delete the TMS database and all of its data?
 
   - name: migrator
     description: A job for running the migrations

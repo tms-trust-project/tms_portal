@@ -1,0 +1,235 @@
+#![forbid(unsafe_code)]
+
+use std::ops::Deref;
+use std::path::{Path, PathBuf};
+use path_absolutize::Absolutize;
+use glob::glob;
+use chrono::{Utc, DateTime, SecondsFormat, Duration};
+use poem::Request;
+use rand_core::{RngCore, OsRng};
+use hex;
+use sha2::{Sha512, Digest};
+use anyhow::{Result, anyhow};
+use log::{error, debug, LevelFilter};
+
+use crate::utils::db::{is_client_enabled, is_tms_id_enabled};
+
+// ----------- Constants
+// The chrono library's MAX_UTC causes overflow during string conversions because year is more
+//   than 4 digits.  Use this value instead for long durations or timeouts.
+pub const MAX_TMS_UTC_STR: &str = "9999-12-31T23:59:59Z";
+
+// ***************************************************************************
+// GENERAL PUBLIC FUNCTIONS
+// ***************************************************************************
+// ---------------------------------------------------------------------------
+// get_absolute_path:
+// ---------------------------------------------------------------------------
+/** Replace tilde (~) and environment variable values in a path name and
+ * then construct the absolute path name.  The difference between 
+ * absolutize and standard canonicalize methods is that absolutize does not 
+ * care about whether the file exists and what the file really is.
+ * 
+ * Here's a short version of how canonicalize would be used: 
+ * 
+ *   let p = shellexpand::full(path).unwrap();
+ *   fs::canonicalize(p.deref()).unwrap().into_os_string().into_string().unwrap()
+ * 
+ * We have the option of using these to two ways to generate a String from the
+ * input path (&str):
+ * 
+ *   path.to_owned()
+ *   path.deref().to_string()
+ * 
+ * I went with the former on a hunch that it's the most appropriate, happy
+ * to change if my guess is wrong.
+ */
+pub fn get_absolute_path(path: &str) -> String {
+    // Replace ~ and environment variable values if possible.
+    // On error, return the string version of the original path.
+    let s = match shellexpand::full(path) {
+        Ok(x) => x,
+        Err(_) => return path.to_owned(),
+    };
+
+    // Convert to absolute path if necessary.
+    // Return original input on error.
+    let p = Path::new(s.deref());
+    let p1 = match p.absolutize() {
+        Ok(x) => x,
+        Err(_) => return path.to_owned(),
+    };
+    let p2 = match p1.to_str() {
+        Some(x) => x,
+        None => return path.to_owned(),
+    };
+
+    p2.to_owned()
+}
+
+// ---------------------------------------------------------------------------
+// get_files_in_dir:
+// ---------------------------------------------------------------------------
+/** Return a list of PathBufs representing the immediate children of the directory.
+ * This function is not recursive and does not include subdirectories.
+ */
+pub fn get_files_in_dir(dir: &str) -> Result<Vec<PathBuf>> {
+    
+    // Create the result vector and globify the directory string.
+    let mut v = vec!();
+    let pattern = if dir.ends_with('/') {dir.to_string() + "*"} else {dir.to_string() + "/*"};
+
+    // Collect all the immediate files in the directory. 
+    for entry in glob(&pattern)? {
+        match entry {
+            Ok(f) => {
+                if f.is_file() {v.push(f);}
+            },
+            Err(e) => {
+                let msg = format!("Unable to access an directory entry in {}: {:?}.", &pattern, e);
+                error!("{}", msg);
+                return Err(anyhow!(msg));
+            },
+        }
+    }
+
+    //let v = vec!();
+    Ok(v)
+}
+
+// ---------------------------------------------------------------------------
+// calc_expires_at:
+// ---------------------------------------------------------------------------
+/** The ttl should never be negative, but we handle it if it is. */
+pub fn calc_expires_at(now : DateTime<Utc>, ttl_minutes : i32) -> DateTime<Utc> {
+    if ttl_minutes < 0 {
+        get_max_tms_utc()
+    } else {
+        now + Duration::minutes(ttl_minutes as i64)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// get_max_tms_utc:
+//   Return a utc time far in the future, for use with rp_login expiry
+// ---------------------------------------------------------------------------
+pub fn get_max_tms_utc() -> DateTime<Utc> {
+        DateTime::parse_from_rfc3339(MAX_TMS_UTC_STR).unwrap().with_timezone(&Utc)
+}
+
+// ---------------------------------------------------------------------------
+// timestamp_utc:
+// ---------------------------------------------------------------------------
+/** Get the current UTC timestamp */
+pub fn timestamp_utc() -> DateTime<Utc> {
+    Utc::now()
+}
+
+// ---------------------------------------------------------------------------
+// timestamp_utc_to_str:
+// ---------------------------------------------------------------------------
+/** Convert a UTC datetime to rfc3339 format with microsecond precision, which 
+ * looks like this:  2022-09-13T14:14:42.719849Z
+ */
+pub fn timestamp_utc_to_str(ts: DateTime<Utc>) -> String {
+    ts.to_rfc3339_opts(SecondsFormat::Micros, true)
+}
+
+// ***************************************************************************
+//                                  Traits
+// ***************************************************************************
+pub trait RequestDebug {
+    type Req;
+    fn get_request_info(&self) -> String;
+}
+
+// ---------------------------------------------------------------------------
+// debug_request:
+// ---------------------------------------------------------------------------
+// Dump http request information to the log.
+pub fn debug_request(http_req: &Request, req: &impl RequestDebug) {
+    // Check that debug or higher logging is in effect.
+    let level = log::max_level();
+    if level < LevelFilter::Debug {
+        return;
+    }
+    
+    // Accumulate the output.
+    let mut s = "\n".to_string();
+
+    // Restate the URI.
+    let uri = http_req.uri();
+    s += format!("  URI: {:?}\n", uri).as_str();
+
+    // Accumulate the headers except for those that have substring "SECRET" in name.
+    let it = http_req.headers().iter();
+    for v in it {
+        if v.0.as_str().to_lowercase().contains("secret") {continue};
+        s += format!("  Header: {} = {:?} \n", v.0, v.1).as_str();
+    };
+
+    // List query parameters.
+    if let Some(q) = uri.query() {
+        s += format!("  Query Parameters: {:?}\n", q).as_str();
+    } else {
+        s += "  * No Query Parameters\n";
+    }
+
+    // Add the request's information.
+    s += req.get_request_info().as_str();
+
+    // Write the single log record.
+    debug!("{}", s);
+}
+
+// ---------------------------------------------------------------------------
+// create_hex_secret:
+// ---------------------------------------------------------------------------
+/** Get 24 bytes of random bits and convert them to a hex string. */
+pub fn create_hex_secret() -> String {
+    let mut dft_key = [0u8; 24];
+    OsRng.fill_bytes(&mut dft_key);
+    hex::encode(dft_key)
+}
+
+// ---------------------------------------------------------------------------
+// hash_hex_secret:
+// ---------------------------------------------------------------------------
+/** Take a hex secret as provided to the user and hash it for storage in the
+ * database.
+ */
+pub fn hash_hex_secret(hex_str: &String) -> String {
+    let mut hasher = Sha512::new();
+    hasher.update(hex_str);
+    let raw = hasher.finalize();
+    hex::encode(raw)
+}
+
+// ---------------------------------------------------------------------------
+// check_client_enabled:
+// ---------------------------------------------------------------------------
+/** Wrapper for the actual database call that handles errors and logging. */
+pub async fn check_client_enabled(client_id: &String) -> bool {
+    match is_client_enabled(client_id).await {
+        Ok(enabled) => enabled,
+        Err(e) => {
+            error!("Unable to determine if client is enabled. ClientId: {} Error: {}", client_id, e);
+            false
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// check_tms_id_enabled:
+// ---------------------------------------------------------------------------
+pub async fn check_tms_id_enabled(tms_id: &String) -> bool {
+    match is_tms_id_enabled(tms_id).await {
+        Ok(enabled) => enabled,
+        Err(e) => {
+            error!("Unable to determine if TMS identity is enabled. TmsUserId: {} Error: {}", tms_id, e);
+            false
+        }
+    }
+}
+
+

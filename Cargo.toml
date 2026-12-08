@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "services/tms-api",
     "services/migrator",
+    "services/tms-credential-server",
     "libs/tms_lib",
     "libs/tms_proc_macros",
     "libs/tms_shared",
