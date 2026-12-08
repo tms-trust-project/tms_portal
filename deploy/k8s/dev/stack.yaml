@@ -2,12 +2,6 @@ vars:
   environment: dev
   tms-redirect-uri: https://tms-portal-dev.savanna.tacc.cloud
   db-host: tms-postgres-18
-  destructive-operation-message: |
-    =======================================================================================
-    ======= WARNING ======= WARNING ======= WARNING ======= WARNING ======= WARNING =======
-    =======================================================================================
-    ========================== THIS IS A DESTRUCTIVE OPERATION ============================
-    =======================================================================================
 
 components:
   - name: db
@@ -24,7 +18,11 @@ components:
         confirmation:
           expect: NUKE
           message: |
-            {{ vars.destructive-operation-message }}
+            =======================================================================================
+            ======= WARNING ======= WARNING ======= WARNING ======= WARNING ======= WARNING =======
+            =======================================================================================
+            ========================== THIS IS A DESTRUCTIVE OPERATION ============================
+            =======================================================================================
             
             Are you sure you want to delete the TMS database and all of its data?
 
@@ -43,7 +41,11 @@ components:
         confirmation:
           expect: NUKE
           message: |
-            {{ vars.destructive-operation-message }}
+            =======================================================================================
+            ======= WARNING ======= WARNING ======= WARNING ======= WARNING ======= WARNING =======
+            =======================================================================================
+            ========================== THIS IS A DESTRUCTIVE OPERATION ============================
+            =======================================================================================
 
             Are you sure you want to delete the TMS Credential Server and all of its persisted data?
 
