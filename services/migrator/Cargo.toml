@@ -1,0 +1,10 @@
+[package]
+name = "migrator"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+sqlx = { workspace = true }
+tms_shared = { path = "../../libs/tms_shared" }
+anyhow = { workspace = true }

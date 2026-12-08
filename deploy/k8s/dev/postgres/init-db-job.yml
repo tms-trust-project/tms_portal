@@ -1,0 +1,33 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: tms-init-db
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: tms-init-db
+        image: postgres:18
+        imagePullPolicy: Always
+        command: ["/tmp/init-db.sh"]
+        volumeMounts:
+        - name: tms-init-db-vol
+          mountPath: /tmp
+        env:
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: tms-secrets
+              key: postgres-password
+        - name: TMS_DB_USER_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: tms-secrets
+              key: postgres-tms-user-password
+      volumes:
+      - name: tms-init-db-vol
+        configMap:
+          name: tms-init-db-configmap
+          defaultMode: 0777
+  backoffLimit: 4
