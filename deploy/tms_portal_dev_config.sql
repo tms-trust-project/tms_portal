@@ -69,6 +69,26 @@ WHERE NOT EXISTS (
           AND uri = 'https://linktest.develop.tapis.io/v3/oauth2/extensions/oa2/callback'
 );
 
+-- Test redirects for the same client: a local test app on port 8000 (e.g. TMS-prototyping)
+-- used as client_return_uri, and its Tapis OAuth2 callback.  The server strips the query
+-- and normalizes a bare origin to a trailing slash before an exact match, so both forms
+-- are listed.
+INSERT INTO allowed_redirects (uri, client_id)
+SELECT v.uri, '${TAPIS_AUTH_CLIENT_ID}'
+FROM (VALUES
+        ('http://localhost:8000'),
+        ('http://localhost:8000/'),
+        ('http://127.0.0.1:8000'),
+        ('http://127.0.0.1:8000/'),
+        ('http://localhost:8000/oauth-callback'),
+        ('http://127.0.0.1:8000/oauth-callback')
+) AS v(uri)
+WHERE NOT EXISTS (
+        SELECT 1 FROM allowed_redirects ar
+        WHERE ar.client_id = '${TAPIS_AUTH_CLIENT_ID}'
+          AND ar.uri = v.uri
+);
+
 -- jsonb_build_object mpreserves the PEM key line breaks as valid JSON strings.
 INSERT INTO configuration (config_name, config_value)
 VALUES
