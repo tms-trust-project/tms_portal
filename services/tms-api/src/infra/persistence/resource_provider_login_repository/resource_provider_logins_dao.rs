@@ -19,10 +19,18 @@ impl From<&PgRow> for ResourceProviderLogin {
             enabled: row.get("enabled"),
             created: row.get("created"),
             updated: row.get("updated"),
-            rp_token: row.get("rp_token"),
-            rp_token_refresh: row.get("rp_token_refresh"),
+            // the migrations name these rp_access_token / rp_refresh_token, and allow NULL
+            rp_token: optional_text(row, "rp_access_token"),
+            rp_token_refresh: optional_text(row, "rp_refresh_token"),
         }
     }
+}
+
+fn optional_text(row: &PgRow, column: &str) -> String {
+    row.try_get::<Option<String>, _>(column)
+        .ok()
+        .flatten()
+        .unwrap_or_default()
 }
 
 impl From<&PgRow> for Resource {
@@ -171,13 +179,13 @@ pub async fn db_add_or_update_resource_account_login<'a>(
     match query(
         "INSERT INTO resource_provider_logins
             (tms_identity, rp_account, rp_id,
-             last_login, enabled, rp_token, rp_token_refresh) VALUES ($1, $2, $3, $4, true, $5, $6)
+             last_login, enabled, rp_access_token, rp_refresh_token) VALUES ($1, $2, $3, $4, true, $5, $6)
                       ON CONFLICT (tms_identity, rp_id, rp_account)
                           DO UPDATE SET 
                             last_login=excluded.last_login, 
                             updated=now(),
-                            rp_token=excluded.rp_token,
-                            rp_token_refresh=excluded.rp_token_refresh
+                            rp_access_token=excluded.rp_access_token,
+                            rp_refresh_token=excluded.rp_refresh_token
              returning *",
     )
     .bind(tms_identity)
