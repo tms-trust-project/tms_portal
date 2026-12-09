@@ -48,7 +48,7 @@ jobs:
           IMAGE_NAME: ${{ inputs.image_name }}
           IMAGE_TAG: ${{ inputs.image_tag }}
           REDIRECT_URI: ${{ inputs.redirect_uri }}
-        run: |
+        run: | # shell
           unstack --overlay gh-actions build api \
             -t api-image-name "$IMAGE_NAME" \
             --arg image-tag "$IMAGE_TAG" \
@@ -57,7 +57,7 @@ jobs:
         env:
           IMAGE_NAME: ${{ inputs.image_name }}
           IMAGE_TAG: ${{ inputs.image_tag }}
-        run: |
+        run: | # shell
           unstack --overlay gh-actions push api \
             -t api-image-name "$IMAGE_NAME" \
             --arg image-tag "$IMAGE_TAG"

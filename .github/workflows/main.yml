@@ -27,7 +27,7 @@ jobs:
       - id: resolve
         name: Resolve image tag and redirect URI
         shell: bash
-        run: |
+        run: | # shell
           image_tag="$GITHUB_REF_NAME"
 
           if [[ "$GITHUB_REF_TYPE" == "tag" && "$image_tag" == v* ]]; then
