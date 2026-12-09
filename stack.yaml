@@ -12,6 +12,12 @@ overlays:
     autodetectChecks:
       - command -v kubectl >/dev/null 2>&1 || exit 2
       - test "$(kubectl config current-context)" = "minikube"
+
+  gh-actions:
+    path: ./deploy/gh-actions/stack.yaml
+    autodetectChecks:
+      - test "$GITHUB_ACTIONS" = "true"
+
   dev:
     path: ./deploy/k8s/dev/stack.yaml
     autodetectChecks:

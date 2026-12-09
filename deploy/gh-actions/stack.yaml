@@ -1,0 +1,47 @@
+---
+inputs:
+  image-tag:
+    description: Docker image tag
+  redirect-uri:
+    description: TMS Portal redirect URI compiled into the API image
+
+vars:
+  api-image-name: tapis/tms-api
+  migrator-image-name: tapis/tms-migrator
+  credential-server-image-name: tapis/tms-credential-server
+
+components:
+  - name: api
+    commands:
+      build: |
+        docker buildx build \
+          --platform linux/x86_64 \
+          --no-cache \
+          --progress=plain \
+          -f {{ self.rootDir }}/Dockerfile \
+          -t "{{ vars.api-image-name }}:{{ inputs.image-tag }}" \
+          --build-arg SERVICE_NAME=tms-api \
+          --build-arg REDIRECT_URI="{{ inputs.redirect-uri }}" .
+
+  - name: migrator
+    commands:
+      build: |
+        docker buildx build \
+          --platform linux/x86_64 \
+          --no-cache \
+          --progress=plain \
+          -f {{ self.rootDir }}/Dockerfile \
+          -t "{{ vars.migrator-image-name }}:{{ inputs.image-tag }}" .
+      push: docker push "{{ vars.migrator-image-name }}:{{ inputs.image-tag }}"
+
+  - name: credential-server
+    commands:
+      build: |
+        docker buildx build \
+          --platform linux/x86_64 \
+          --no-cache \
+          --progress=plain \
+          -f {{ self.rootDir }}/Dockerfile \
+          -t "{{ vars.credential-server-image-name }}:{{ inputs.image-tag }}" \
+          --build-arg SERVICE_NAME=tms-credential-server .
+      push: docker push "{{ vars.credential-server-image-name }}:{{ inputs.image-tag }}"

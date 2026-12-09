@@ -3,10 +3,16 @@ name: TMS API
 on:
   workflow_call:
     inputs:
+      unstack_version:
+        required: true
+        type: string
       image_name:
         required: true
         type: string
       image_tag:
+        required: true
+        type: string
+      redirect_uri:
         required: true
         type: string
 
@@ -19,8 +25,6 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
       - name: Run Tests
         run: cargo test -p tms-api
-
-  # TODO Add job to switch redirect URI based on image tag
 
   build-push-api-image:
     needs:
@@ -35,7 +39,19 @@ jobs:
       - uses: actions/checkout@v4
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
+      - name: Setup Unstack
+        uses: nathandf/unstack/.github/actions/setup-unstack@main
+        with:
+          version: ${{ inputs.unstack_version }}
       - name: Build Image
-        run: docker buildx build --platform linux/x86_64 --no-cache --progress=plain -f services/tms-api/Dockerfile -t ${{ inputs.image_name }}:${{ inputs.image_tag }} --build-arg SERVICE_NAME=tms-api --build-arg REDIRECT_URI=https://tms-portal-dev.savanna.tacc.cloud .
+        env:
+          IMAGE_NAME: ${{ inputs.image_name }}
+          IMAGE_TAG: ${{ inputs.image_tag }}
+          REDIRECT_URI: ${{ inputs.redirect_uri }}
+        run: |
+          unstack --overlay gh-actions build api \
+            -t api-image-name "$IMAGE_NAME" \
+            --arg image-tag "$IMAGE_TAG" \
+            --arg redirect-uri "$REDIRECT_URI"
       - name: Push Image
         run: docker push --all-tags ${{ inputs.image_name }}
