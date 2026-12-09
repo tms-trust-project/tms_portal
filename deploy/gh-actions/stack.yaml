@@ -22,6 +22,7 @@ components:
           -t "{{ vars.api-image-name }}:{{ inputs.image-tag }}" \
           --build-arg SERVICE_NAME=tms-api \
           --build-arg REDIRECT_URI="{{ inputs.redirect-uri }}" .
+      push: docker push "{{ vars.api-image-name }}:{{ inputs.image-tag }}"
 
   - name: migrator
     commands:

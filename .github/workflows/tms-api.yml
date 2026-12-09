@@ -54,4 +54,10 @@ jobs:
             --arg image-tag "$IMAGE_TAG" \
             --arg redirect-uri "$REDIRECT_URI"
       - name: Push Image
-        run: docker push --all-tags ${{ inputs.image_name }}
+        env:
+          IMAGE_NAME: ${{ inputs.image_name }}
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: |
+          unstack --overlay gh-actions push api \
+            -t api-image-name "$IMAGE_NAME" \
+            --arg image-tag "$IMAGE_TAG"
