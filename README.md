@@ -94,6 +94,18 @@ docker exec -i tms_portal_postgres \
 ```
 Run `scripts/createConfigData.sh -?` to see the generation and key options.
 
+For a local portal on `http://localhost:8080`, put the credentials in `deploy/dev.env`
+(gitignored) and use `deploy/vars.local-dev.sh`, which reads them at seed time and
+holds no secrets itself:
+```
+cp deploy/dev.env.sample deploy/dev.env     # then fill in deploy/dev.env
+scripts/createConfigData.sh -v deploy/vars.local-dev.sh -o <path outside the repo>/output.sql
+```
+`deploy/dev.env.sample` lists each value and what it is for. A value already set in
+the environment takes precedence over `deploy/dev.env`, and `TMS_PORTAL_DEV_ENV` points
+the script at a different file. The generated SQL contains the secrets, so write it
+outside the repo.
+
 The `deploy/tms_portal_dev_config.sql` file is a template. The initial values will be
 different for each installation.
 
