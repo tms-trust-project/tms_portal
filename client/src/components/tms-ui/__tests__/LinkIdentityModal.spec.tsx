@@ -89,15 +89,44 @@ describe("link identity modal", () => {
     expect(await screen.findByRole("dialog")).toBeInTheDocument()
   })
 
-  test("does not prompt linking without a client return URI", async () => {
+  test("offers Add Provider without a client, but doesn't open on its own", async () => {
     const queryClient = renderModal({ clientReturnUri: null })
     await waitFor(() =>
       expect(queryClient.getQueryData(["providerLinks"])).toBeDefined()
     )
 
-    expect(
-      screen.queryByRole("button", { name: /Add Provider/i })
-    ).not.toBeInTheDocument()
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: /Add Provider/i }))
+    expect(await screen.findByRole("dialog")).toBeInTheDocument()
+  })
+
+  test("a user who came straight to the portal can link a provider", async () => {
+    window.history.replaceState({}, "", "/")
+    renderWithQueryClient(<LinkIdentityModal />)
+
+    fireEvent.click(screen.getByRole("button", { name: /Add Provider/i }))
+    const refresh = await screen.findByRole("button", { name: /refresh/i })
+    const url = new URL(
+      refresh.getAttribute("href") ?? "",
+      window.location.origin
+    )
+    expect(url.pathname).toBe("/resources/providers/authorize")
+    expect(url.searchParams.get("provider_id")).toBe("tacc")
+    const state = JSON.parse(url.searchParams.get("state") ?? "null")
+    expect(state).toMatchObject({ result: "success", providerId: "tacc" })
+    expect(state.clientName).toBeUndefined()
+    expect(state.returnUri).toBeUndefined()
+    expect(
+      screen.queryByRole("button", { name: "Return to Science Gateway" })
+    ).not.toBeInTheDocument()
+  })
+
+  test("ignores a state that isn't JSON", async () => {
+    window.history.replaceState({}, "", "/?state=opaque-client-state")
+    renderWithQueryClient(<LinkIdentityModal />)
+
+    expect(
+      screen.getByRole("button", { name: /Add Provider/i })
+    ).toBeInTheDocument()
   })
 })

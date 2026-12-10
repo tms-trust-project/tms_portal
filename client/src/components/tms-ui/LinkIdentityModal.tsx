@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog"
 
 import { useListProviderLinks, useListProviders } from "@/tms-hooks"
+import { authorizationHref, readLinkState } from "@/lib/linkState"
 
 import { Separator } from "@/components/ui/separator"
 import { UnlinkButton } from "@/components/tms-ui/UnlinkButton"
@@ -28,10 +29,7 @@ export function LinkIdentityModal() {
   const searchParams = new URLSearchParams(window.location.search)
   const returnUri = searchParams.get("client_return_uri")
   const clientName = searchParams.get("client_name")
-  const linkStateRawParam = searchParams.get("state")
-  const linkStateParams = linkStateRawParam
-    ? JSON.parse(linkStateRawParam)
-    : undefined
+  const linkStateParams = readLinkState(window.location.search)
 
   const linkedProviderIds = new Set(
     (providerLinkList ?? []).map((link) => link.rp_id)
@@ -47,38 +45,21 @@ export function LinkIdentityModal() {
       .map((provider) => ({ id: provider.id, name: provider.name })),
   ]
 
-  function authorizationHref(provider: ProviderRow) {
-    const state = encodeURIComponent(
-      JSON.stringify({
-        result: returnUri ? "success" : undefined,
-        providerId: provider.id,
-        providerName: provider.name,
-        returnUri,
-        clientName,
-      })
-    )
-    return (
-      `/resources/providers/authorize?provider_id=${provider.id}` +
-      `&redirect_url=${window.location.origin}` +
-      `&state=${state}`
-    )
-  }
-
   const [openState, setOpenState] = useState(
     !!returnUri && linkStateParams?.result !== "success"
   )
 
   return (
     <Dialog open={openState} onOpenChange={setOpenState}>
-      {clientName && returnUri && (
-        <DialogTrigger
-          render={
-            <Button size="sm" variant="outline">
-              <Plus /> Add Provider
-            </Button>
-          }
-        />
-      )}
+      {/* always offered once logged in: a user who came straight to the portal links
+          here too, not only one sent by a client app */}
+      <DialogTrigger
+        render={
+          <Button size="sm" variant="outline">
+            <Plus /> Add Provider
+          </Button>
+        }
+      />
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Link a New Provider Identity</DialogTitle>
@@ -99,7 +80,12 @@ export function LinkIdentityModal() {
                   nativeButton={false}
                   variant={isLinked ? "outline" : undefined}
                   render={
-                    <a href={authorizationHref(provider)}>
+                    <a
+                      href={authorizationHref(provider, {
+                        returnUri,
+                        clientName,
+                      })}
+                    >
                       {isLinked && <RefreshCcw className="mr-1 size-4" />}
                       {isLinked ? "Refresh" : "Connect"}
                     </a>
