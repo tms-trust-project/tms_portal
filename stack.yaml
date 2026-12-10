@@ -124,7 +124,7 @@ components:
     labels: []
     rootDir: deploy/k8s/{{ vars.environment }}/postgres
     commands:
-      start: "{{ programs.docker }} compose -f deploy/docker-compose.yml up --wait && sleep 5"
+      start: "{{ programs.docker }} compose -f deploy/docker/local/docker-compose.yml up --wait && sleep 5"
       setup: "./scripts/setupTmsPortalPg.sh"
       create-data: ./scripts/createConfigData.sh -v {{ paths.tms-config-seed-vars-file }} -o {{ paths.secrets-dir }}/{{ vars.db-seed-data-filename }}
       seed: cat {{ paths.secrets-dir }}/{{ vars.db-seed-data-filename }} | docker exec -i tms_portal_postgres psql -U tms tms_db
