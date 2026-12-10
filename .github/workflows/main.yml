@@ -91,12 +91,12 @@ jobs:
       image_name: tapis/tms-migrator
       image_tag: ${{ needs.resolve-deployment-values.outputs.image_tag }}
 
-  tms-credential-server:
-    needs:
-      - resolve-deployment-values
-    secrets: inherit
-    uses: ./.github/workflows/tms-credential-server.yml
-    with:
-      unstack_version: ${{ needs.resolve-deployment-values.outputs.unstack_version }}
-      image_name: tapis/tms-credential-server
-      image_tag: ${{ needs.resolve-deployment-values.outputs.image_tag }}
+  # tms-credential-server:
+  #   needs:
+  #     - resolve-deployment-values
+  #   secrets: inherit
+  #   uses: ./.github/workflows/tms-credential-server.yml
+  #   with:
+  #     unstack_version: ${{ needs.resolve-deployment-values.outputs.unstack_version }}
+  #     image_name: tapis/tms-credential-server
+  #     image_tag: ${{ needs.resolve-deployment-values.outputs.image_tag }}
