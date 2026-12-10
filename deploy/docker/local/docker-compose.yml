@@ -14,9 +14,9 @@ services:
       name: tms_portal_postgres
     restart: always
     environment:
-      POSTGRES_PASSWORD: $PG_ADMIN_PASS
+      POSTGRES_PASSWORD: ${PG_ADMIN_PASS:-pg_admin_pass}
     ports:
-      - $PG_PORT:5432
+      - "${PG_PORT:-5432}:5432"
     volumes:
       - tms-portal-postgres-data:/var/lib/postgresql/data
 

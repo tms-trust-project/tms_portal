@@ -6,8 +6,12 @@ config:
       required: true
 
 overlays:
+  docker-local:
+    description: Local Docker Compose overlay
+    path: ./deploy/docker/local/stack.yaml
+
   minikube: 
-    description: Local overlay
+    description: Local Kubernetes overlay
     path: ./deploy/k8s/minikube/stack.yaml
     autodetectChecks:
       - command -v kubectl >/dev/null 2>&1 || exit 2
@@ -36,6 +40,7 @@ overlays:
 
 vars:
   environment: minikube
+  db-host: tms-postgres
   secrets-dir: "{{ env.HOME }}/tms/secrets"
   db-seed-data-filename: output.sql
   migrations-branch: main
@@ -98,23 +103,23 @@ components:
       watch: kubectl logs deployment/tms-api -f
       exec: kubectl exec -it deployment/tms-api -- bash
 
-  - name: credential-server
-    description: Builds, stages, and deploys the TMS Credential Server.
-    aliases: ["cred-server", "cred", "cs"]
-    labels: []
-    rootDir: services/tms-credential-server
-    commands:
-      build: |
-        {{ programs.docker }} build \
-          -f {{ self.rootDir }}/Dockerfile \
-          --build-arg SERVICE_NAME=tms-credential-server \
-          -t tapis/tms-{{ self.name }}:{{ vars.environment }} .
-      load: "{{ programs.minikube }} image load tapis/tms-{{ self.name }}:{{ vars.environment }} --overwrite"
-      stage: ./deploy/k8s/{{ vars.environment }}/tms-credential-server/stage.sh
-      start: ./deploy/k8s/{{ vars.environment }}/tms-credential-server/burnup
-      stop: ./deploy/k8s/{{ vars.environment }}/tms-credential-server/burndown
-      logs: kubectl logs deployment/tms-credential-server
-      watch: kubectl logs deployment/tms-credential-server -f
+  # - name: credential-server
+  #   description: Builds, stages, and deploys the TMS Credential Server.
+  #   aliases: ["cred-server", "cred", "cs"]
+  #   labels: []
+  #   rootDir: services/tms-credential-server
+  #   commands:
+  #     build: |
+  #       {{ programs.docker }} build \
+  #         -f {{ self.rootDir }}/Dockerfile \
+  #         --build-arg SERVICE_NAME=tms-credential-server \
+  #         -t tapis/tms-{{ self.name }}:{{ vars.environment }} .
+  #     load: "{{ programs.minikube }} image load tapis/tms-{{ self.name }}:{{ vars.environment }} --overwrite"
+  #     stage: ./deploy/k8s/{{ vars.environment }}/tms-credential-server/stage.sh
+  #     start: ./deploy/k8s/{{ vars.environment }}/tms-credential-server/burnup
+  #     stop: ./deploy/k8s/{{ vars.environment }}/tms-credential-server/burndown
+  #     logs: kubectl logs deployment/tms-credential-server
+  #     watch: kubectl logs deployment/tms-credential-server -f
 
   - name: db
     description: Starts, initializes, and seeds the PostgreSQL database.
@@ -124,10 +129,9 @@ components:
     labels: []
     rootDir: deploy/k8s/{{ vars.environment }}/postgres
     commands:
-      start: "{{ programs.docker }} compose -f deploy/docker/local/docker-compose.yml up --wait && sleep 5"
-      setup: "./scripts/setupTmsPortalPg.sh"
+      start: "./deploy/k8s/{{ vars.environment }}/postgres/burnup.sh"
       create-data: ./scripts/createConfigData.sh -v {{ paths.tms-config-seed-vars-file }} -o {{ paths.secrets-dir }}/{{ vars.db-seed-data-filename }}
-      seed: cat {{ paths.secrets-dir }}/{{ vars.db-seed-data-filename }} | docker exec -i tms_portal_postgres psql -U tms tms_db
+      seed: cat {{ paths.secrets-dir }}/{{ vars.db-seed-data-filename }} | kubectl exec -i deploy/{{ vars.db-host }} -- psql -v ON_ERROR_STOP=1 -U tms tms_db
 
   - name: migrator
     description: A job for running the migrations
@@ -242,17 +246,17 @@ sequences:
       - c.api.load
       - c.api.start
 
-  initialize-credential-server:
-    aliases:
-      - init-credential-server
-      - init-cred-server
-      - init-cs
-    description: Builds, loads, stages, and starts the TMS Credential Server.
-    callables:
-      - c.credential-server.build
-      - c.credential-server.load
-      - c.credential-server.stage
-      - c.credential-server.start
+  # initialize-credential-server:
+  #   aliases:
+  #     - init-credential-server
+  #     - init-cred-server
+  #     - init-cs
+  #   description: Builds, loads, stages, and starts the TMS Credential Server.
+  #   callables:
+  #     - c.credential-server.build
+  #     - c.credential-server.load
+  #     - c.credential-server.stage
+  #     - c.credential-server.start
 
   generate-specs:
     aliases:
@@ -289,4 +293,4 @@ sequences:
       - c.secrets.create
       - s.init-db
       - s.init-api
-      - s.initialize-credential-server
+      # - s.initialize-credential-server

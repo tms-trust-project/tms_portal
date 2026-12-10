@@ -25,7 +25,7 @@ spec:
         - name: RUST_BACKTRACE
           value: "1"
         - name: TMS_DB_HOST
-          value: "tms-postgres-18"
+          value: "tms-postgres"
         - name: TMS_DB_USER_PASSWORD
           valueFrom:
             secretKeyRef:

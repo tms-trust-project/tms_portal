@@ -7,12 +7,12 @@ spec:
     spec:
       containers:
       - name: tms-migrator
-        image: tapis/tms-migrator:local
+        image: tapis/tms-migrator:minikube
         env:
         - name: RUST_BACKTRACE
           value: "1"
         - name: TMS_PORTAL_DB_HOST
-          value: "host.minikube.internal"
+          value: "tms-postgres"
         - name: TMS_PORTAL_DB_NAME
           value: "tms_db"
         - name: TMS_PORTAL_DB_USER
