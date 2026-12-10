@@ -194,10 +194,11 @@ Log in through any approved institution with Globus, using the Globus app you se
 `deploy/dev.env`. The seed stops with an error if `GLOBUS_CLIENT_ID` or
 `GLOBUS_CLIENT_SECRET` is empty.
 
-**Linking TACC** needs a Tapis client of your own in the `tacc.tapis.io` tenant. Register one
-once with `python3 scripts/registerTaccRpClient.py` (it prompts for your TACC login). It
-writes the client to `deploy/dev.env` and updates the running `tms-postgres`, so no re-seed
-is needed. Without it the portal works, but **Connect** for TACC fails at Tapis.
+**Linking TACC** needs a Tapis client of your own in the `tacc.tapis.io` tenant, with the
+callback `http://localhost:8080/resources/providers/callback`. Put its id and key in
+`deploy/dev.env` as `TACC_RP_CLIENT_ID` and `TACC_RP_CLIENT_SECRET` before seeding. For a
+database seeded earlier, update the `tacc` row in `identity_providers` instead (the seed
+skips existing rows). Without it the portal works, but **Connect** for TACC fails at Tapis.
 
 To stop: `unstack run teardown` removes the TMS resources from minikube and stops postgres,
 keeping its PVC and data; then `minikube stop`. To start over from an empty database, run
