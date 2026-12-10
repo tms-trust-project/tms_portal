@@ -184,16 +184,15 @@ With the kube context `minikube`, unstack applies the minikube overlay
 - seeds the database with `deploy/vars.local-dev.sh` (see
   [Populate db with sample data](#populate-db-with-sample-data)), writing the generated SQL
   to `~/tms/secrets/minikube-seed.sql`;
-- deploys the TMS API and waits until it's serving. Before that it makes sure the cluster DNS
-  resolves `host.minikube.internal`, which the API uses to reach `tms_provider` on the host
-  (`deploy/k8s/minikube/ensure-host-dns.sh`; some minikube starts leave it out).
+- deploys the TMS API and waits until it's serving.
 
 Re-running `init` after a code change rebuilds, reloads and restarts the API; the seed
 leaves existing rows alone. Without unstack, load the images yourself and run
 `deploy/k8s/minikube/burnup.sh`, which does every step after the build.
 
-Log in through any approved institution with Globus. The committed sample registers a
-Globus app that allows the `http://localhost:8080` callbacks.
+Log in through any approved institution with Globus, using the Globus app you set in
+`deploy/dev.env`. The seed stops with an error if `GLOBUS_CLIENT_ID` or
+`GLOBUS_CLIENT_SECRET` is empty.
 
 **Linking TACC** needs a Tapis client of your own in the `tacc.tapis.io` tenant. Register one
 once with `python3 scripts/registerTaccRpClient.py` (it prompts for your TACC login). It

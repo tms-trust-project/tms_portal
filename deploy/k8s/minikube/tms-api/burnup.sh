@@ -4,9 +4,6 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# The API calls tms_provider on the host as host.minikube.internal.
-"$SCRIPT_DIR"/../ensure-host-dns.sh
-
 kubectl apply -f "$SCRIPT_DIR/config-map.yml"
 kubectl apply -f "$SCRIPT_DIR/service.yml"
 kubectl apply -f "$SCRIPT_DIR/deploy.yml"

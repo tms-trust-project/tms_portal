@@ -6,7 +6,7 @@
 # No secret is stored in this file. Values are read at seed time from the file named by
 # TMS_PORTAL_DEV_ENV, else deploy/dev.env (gitignored; your own overrides), else the
 # committed deploy/dev.env.sample. The sample has no Globus credentials, so put yours in
-# deploy/dev.env before seeding. A variable already set in your environment wins over the
+# deploy/dev.env before seeding; without them this file exits with an error. A variable already set in your environment wins over the
 # file.
 
 _lv_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -35,8 +35,17 @@ for _lv_v in GLOBUS_CLIENT_ID GLOBUS_CLIENT_SECRET \
   export "$_lv_v"
 done
 
-for _lv_v in GLOBUS_CLIENT_ID GLOBUS_CLIENT_SECRET TACC_RP_CLIENT_ID TACC_RP_CLIENT_SECRET \
-             TAPIS_AUTH_CLIENT_ID RESOURCES_ENDPOINT; do
+# Globus is required: a seed with an empty client id or secret stores a globus provider
+# that can't log in, and re-seeding won't fix it (the inserts skip existing rows).
+for _lv_v in GLOBUS_CLIENT_ID GLOBUS_CLIENT_SECRET; do
+  if [[ -z ${!_lv_v} ]]; then
+    echo "vars.local-dev.sh: error: $_lv_v is empty. Set it in deploy/dev.env" \
+      "(copy deploy/dev.env.sample) or in the environment." >&2
+    exit 1
+  fi
+done
+
+for _lv_v in TACC_RP_CLIENT_ID TACC_RP_CLIENT_SECRET TAPIS_AUTH_CLIENT_ID RESOURCES_ENDPOINT; do
   [[ -n ${!_lv_v} ]] || echo "vars.local-dev.sh: warning: $_lv_v is empty" >&2
 done
 unset _lv_dir _lv_env _lv_v
