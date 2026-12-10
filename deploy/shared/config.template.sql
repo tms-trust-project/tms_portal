@@ -69,6 +69,52 @@ WHERE NOT EXISTS (
           AND uri = 'https://linktest.develop.tapis.io/v3/oauth2/extensions/oa2/callback'
 );
 
+-- Test redirects for the same client: a local test app on port 8000 (e.g. TMS-prototyping)
+-- used as client_return_uri, and its Tapis OAuth2 callback.  The server strips the query
+-- and normalizes a bare origin to a trailing slash before an exact match, so both forms
+-- are listed.
+INSERT INTO allowed_redirects (uri, client_id)
+SELECT v.uri, '${TAPIS_AUTH_CLIENT_ID}'
+FROM (VALUES
+        ('http://localhost:8000'),
+        ('http://localhost:8000/'),
+        ('http://127.0.0.1:8000'),
+        ('http://127.0.0.1:8000/'),
+        ('http://localhost:8000/oauth-callback'),
+        ('http://127.0.0.1:8000/oauth-callback')
+) AS v(uri)
+WHERE NOT EXISTS (
+        SELECT 1 FROM allowed_redirects ar
+        WHERE ar.client_id = '${TAPIS_AUTH_CLIENT_ID}'
+          AND ar.uri = v.uri
+);
+
+-- Optional local test app (e.g. TMS-prototyping on port 8000) that logs in through the
+-- portal's /oauth2/authorize and can be delegated to.  Skipped unless the vars file sets
+-- both TMS_PROTO_CLIENT_ID and TMS_PROTO_CLIENT_SECRET, so deployments that don't use it
+-- get no client.  The id doubles as the name (client_name in the portal).
+INSERT INTO clients (client_id, name, secret, enabled)
+SELECT '${TMS_PROTO_CLIENT_ID}', '${TMS_PROTO_CLIENT_ID}', '${TMS_PROTO_CLIENT_SECRET}', true
+WHERE '${TMS_PROTO_CLIENT_ID}' <> '' AND '${TMS_PROTO_CLIENT_SECRET}' <> ''
+ON CONFLICT DO NOTHING;
+
+-- its OAuth2 callback, and the app itself as a client_return_uri (bare origin in both forms)
+INSERT INTO allowed_redirects (uri, client_id)
+SELECT v.uri, '${TMS_PROTO_CLIENT_ID}'
+FROM (VALUES
+        ('http://localhost:8000/oauth-callback'),
+        ('http://localhost:8000/'),
+        ('http://localhost:8000')
+) AS v(uri)
+WHERE EXISTS (
+        SELECT 1 FROM clients WHERE client_id = '${TMS_PROTO_CLIENT_ID}'
+)
+  AND NOT EXISTS (
+        SELECT 1 FROM allowed_redirects ar
+        WHERE ar.client_id = '${TMS_PROTO_CLIENT_ID}'
+          AND ar.uri = v.uri
+);
+
 -- jsonb_build_object mpreserves the PEM key line breaks as valid JSON strings.
 INSERT INTO configuration (config_name, config_value)
 VALUES
