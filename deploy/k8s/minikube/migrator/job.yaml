@@ -7,7 +7,7 @@ spec:
     spec:
       containers:
       - name: tms-migrator
-        image: tapis/tms-migrator:local
+        image: tapis/tms-migrator:minikube
         env:
         - name: RUST_BACKTRACE
           value: "1"

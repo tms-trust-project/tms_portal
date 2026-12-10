@@ -1,2 +1,60 @@
 ---
-# Empty on purpose. Force unstack to only use the base stack.json
+# Minikube overlay, applied automatically when the kube context is "minikube".
+# It only adds or replaces commands for the local cluster; the base stack.yaml and the
+# other environments' overlays are unaffected.
+#
+# A fresh clone runs end to end with no files or secrets to set up:
+#   minikube start
+#   unstack run init          # build, load, start postgres, migrate, seed, deploy
+#   unstack forward api       # then browse to http://localhost:8080/
+#
+# The seed reads deploy/dev.env if it exists, otherwise the committed deploy/dev.env.sample
+# (see deploy/vars.local-dev.sh).
+
+vars:
+  # keep the generated seed apart from other environments' output.sql in the secrets dir
+  db-seed-data-filename: minikube-seed.sql
+
+components:
+  - name: db
+    commands:
+      start: ./scripts/setupTmsPortalPg.sh
+      create-data: >-
+        (umask 077 && mkdir -p {{ paths.secrets-dir }} &&
+        ./scripts/createConfigData.sh -v ./deploy/vars.local-dev.sh
+        -o {{ paths.secrets-dir }}/{{ vars.db-seed-data-filename }})
+      seed: >-
+        docker exec -i tms_portal_postgres psql -v ON_ERROR_STOP=1 -U tms -d tms_db
+        < {{ paths.secrets-dir }}/{{ vars.db-seed-data-filename }}
+      stop: PG_PORT=5432 PG_ADMIN_PASS=unused docker compose -f deploy/docker-compose.yml down
+      nuke:
+        command: PG_PORT=5432 PG_ADMIN_PASS=unused docker compose -f deploy/docker-compose.yml down -v
+        confirmation:
+          expect: NUKE
+          message: Delete the local TMS database container and its data volume?
+
+  - name: api
+    commands:
+      forward: kubectl port-forward svc/tms-api 8080:8080
+      teardown: ./deploy/k8s/minikube/burndown.sh
+
+sequences:
+  init:
+    description: Builds and loads the images, starts postgres, migrates, seeds, and deploys the TMS API.
+    callables:
+      - c.api.build
+      - c.api.load
+      - c.migrator.build
+      - c.migrator.load
+      - c.secrets.create
+      - c.db.start
+      - c.migrator.migrate
+      - c.db.create-data
+      - c.db.seed
+      - c.api.start
+
+  teardown:
+    description: Removes the TMS resources from minikube and stops postgres, keeping its data.
+    callables:
+      - c.api.teardown
+      - c.db.stop

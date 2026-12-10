@@ -1,15 +1,23 @@
 #!/bin/bash
 # Seed vars for a local portal (minikube or cargo run on http://localhost:8080).
 #
-#   cp deploy/dev.env.sample deploy/dev.env    # then fill in deploy/dev.env
 #   scripts/createConfigData.sh -v deploy/vars.local-dev.sh -o <outside the repo>/seed.sql
 #
-# No secret is stored in this file. Values are read at seed time from deploy/dev.env
-# (gitignored), or from the file named by TMS_PORTAL_DEV_ENV. A variable already set
-# in your environment wins over the file.
+# No secret is stored in this file. Values are read at seed time from the file named by
+# TMS_PORTAL_DEV_ENV, else deploy/dev.env (gitignored; your own overrides), else the
+# committed deploy/dev.env.sample, so a fresh clone seeds without any setup. A variable
+# already set in your environment wins over the file.
 
-_lv_env=${TMS_PORTAL_DEV_ENV:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/dev.env}
-[[ -f $_lv_env ]] || echo "vars.local-dev.sh: warning: $_lv_env not found; copy deploy/dev.env.sample" >&2
+_lv_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+if [[ -n ${TMS_PORTAL_DEV_ENV:-} ]]; then
+  _lv_env=$TMS_PORTAL_DEV_ENV
+  [[ -f $_lv_env ]] || echo "vars.local-dev.sh: warning: $_lv_env not found" >&2
+elif [[ -f $_lv_dir/dev.env ]]; then
+  _lv_env=$_lv_dir/dev.env
+else
+  _lv_env=$_lv_dir/dev.env.sample
+fi
+echo "vars.local-dev.sh: reading $_lv_env" >&2
 
 # Print one KEY's value from a dotenv file without sourcing it, so no other name in
 # the file (BASE_URL, say) can change createConfigData.sh's settings.
@@ -30,5 +38,5 @@ for _lv_v in GLOBUS_CLIENT_ID GLOBUS_CLIENT_SECRET TACC_RP_CLIENT_ID TACC_RP_CLI
              TAPIS_AUTH_CLIENT_ID RESOURCES_ENDPOINT; do
   [[ -n ${!_lv_v} ]] || echo "vars.local-dev.sh: warning: $_lv_v is empty" >&2
 done
-unset _lv_env _lv_v
+unset _lv_dir _lv_env _lv_v
 unset -f _lv_envval

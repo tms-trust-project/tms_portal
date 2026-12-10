@@ -13,7 +13,7 @@ spec:
     spec:
       containers:
       - name: tms-api
-        image: tapis/tms-api:local
+        image: tapis/tms-api:minikube
         imagePullPolicy: Never 
         resources: {}
         ports:
