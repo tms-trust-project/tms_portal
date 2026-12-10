@@ -9,10 +9,8 @@
 
 ## Prerequistes
 You'll need a rust compiler and docker.  You'll need npm if you want to build the UI.
-The commands in `stack.yaml` run with [unstack](https://crates.io/crates/unstack) 0.7.1 or
-later (`cargo install unstack`). It applies the overlay for the current kube context on its
-own (`deploy/k8s/<environment>/stack.yaml`); earlier versions don't, and can't read every
-overlay.
+The commands in `stack.yaml` run with [unstack](https://crates.io/crates/unstack) 0.3.0 or
+later (`cargo install unstack`); earlier versions only read `stack.json`.
 
 ## Rust Build
 ```
@@ -59,7 +57,7 @@ above.  The `api` component's `build` command in `stack.yaml` passes `vars.tms-r
 build api`), and its `load` command loads the image into minikube (it skips the load when
 minikube isn't installed):
 ```
-docker build -f services/tms-api/Dockerfile -t tapis/tms-api:minikube --build-arg SERVICE_NAME=tms-api .
+docker build -f services/tms-api/Dockerfile -t tapis/tms-api:local --build-arg SERVICE_NAME=tms-api .
 ```
 
 ## Create the schema
@@ -95,18 +93,6 @@ docker exec -i tms_portal_postgres \
   psql -v ON_ERROR_STOP=1 -U tms -d tms_db < output.sql
 ```
 Run `scripts/createConfigData.sh -?` to see the generation and key options.
-
-For a local portal on `http://localhost:8080`, use `deploy/vars.local-dev.sh`. It holds no
-values itself and needs no setup: it reads them from the committed `deploy/dev.env.sample`,
-which has working local-development values. To override any of them, copy the sample to
-`deploy/dev.env` (gitignored) and edit that; when it exists, it's read instead of the sample.
-```
-scripts/createConfigData.sh -v deploy/vars.local-dev.sh -o <path outside the repo>/output.sql
-```
-`deploy/dev.env.sample` lists each value and what it is for. A value already set in
-the environment takes precedence over the file, and `TMS_PORTAL_DEV_ENV` points the script
-at a different file. The generated SQL contains the secrets, so write it outside the repo.
-[Run locally on minikube](#run-locally-on-minikube) does all of this for you.
 
 The `deploy/tms_portal_dev_config.sql` file is a template. The initial values will be
 different for each installation.
@@ -164,41 +150,3 @@ own sign-out, so the next login asks for credentials again.  For tacc resource p
 can go to tacc.tapis.io, and from the chrome dev tools, you can clear the cookies to force a
 new auth check.
 
-## Run locally on minikube
-A fresh clone runs end to end in minikube with no files or secrets to set up. You need
-docker, [minikube](https://minikube.sigs.k8s.io/), kubectl and unstack 0.7.1 or later.
-```
-minikube start
-unstack run init          # build and load the images, start postgres, migrate, seed, deploy
-unstack forward api       # keep it running, then browse to http://localhost:8080/
-```
-With the kube context `minikube`, unstack applies the minikube overlay
-(`deploy/k8s/minikube/stack.yaml`). `init`:
-- builds `tapis/tms-api:minikube` and `tapis/tms-migrator:minikube` and loads them into minikube;
-- applies `deploy/k8s/minikube/secrets.yml`;
-- starts postgres in the cluster (deployment and service `tms-postgres`, data on a PVC) and
-  creates the `tms` role and database (`deploy/k8s/minikube/postgres/burnup.sh`);
-- runs the migrator job, waiting for it;
-- seeds the database with `deploy/vars.local-dev.sh` (see
-  [Populate db with sample data](#populate-db-with-sample-data)), writing the generated SQL
-  to `~/tms/secrets/minikube-seed.sql`;
-- deploys the TMS API and waits until it's serving. Before that it makes sure the cluster DNS
-  resolves `host.minikube.internal`, which the API uses to reach `tms_provider` on the host
-  (`deploy/k8s/minikube/ensure-host-dns.sh`; some minikube starts leave it out).
-
-Re-running `init` after a code change rebuilds, reloads and restarts the API; the seed
-leaves existing rows alone. Without unstack, load the images yourself and run
-`deploy/k8s/minikube/burnup.sh`, which does every step after the build.
-
-Log in through any approved institution with Globus. The committed sample registers a
-Globus app that allows the `http://localhost:8080` callbacks.
-
-**Linking TACC** needs a Tapis client of your own in the `tacc.tapis.io` tenant. Register one
-once with `python3 scripts/registerTaccRpClient.py` (it prompts for your TACC login). It
-writes the client to `deploy/dev.env` and updates the running `tms-postgres`, so no re-seed
-is needed. Without it the portal works, but **Connect** for TACC fails at Tapis.
-
-To stop: `unstack run teardown` removes the TMS resources from minikube and stops postgres,
-keeping its PVC and data; then `minikube stop`. To start over from an empty database, run
-`unstack nuke db` (it asks you to type `NUKE`; it deletes postgres and its PVC) before
-`unstack run init`. To query the database: `kubectl exec -it deploy/tms-postgres -- psql -U tms tms_db`.
