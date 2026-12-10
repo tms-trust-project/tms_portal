@@ -250,50 +250,21 @@ pub async fn get_resource_provider_token(
     )
     .await?;
 
-    // the link is saved first: the resources are extra information, so a resources
-    // endpoint that's down or rejects the token mustn't lose the link
-    tx.commit().await?;
-
-    let Some(resources_url) = rp.resources_services_url.filter(|url| !url.trim().is_empty())
-    else {
+    if let Some(resources_url) = rp.resources_services_url {
+        let resources = get_resources(&resources_url, &access_token.access_token).await?;
+        db_add_or_update_resources_with_username(
+            &mut tx,
+            resources,
+            resource_provider_id,
+            rp_login.id,
+        )
+        .await?;
+    } else {
         warn!("Provider {} doesn't have a resources endpoint", rp.name);
-        return Ok(());
-    };
-    if let Err(error) = store_resources(
-        db_pool,
-        &resources_url,
-        &access_token.access_token,
-        resource_provider_id,
-        rp_login.id,
-    )
-    .await
-    {
-        warn!(
-            "Linked {} account {} but couldn't get its resources from {}: {:#}",
-            rp.name, resource_provider_account, resources_url, error
-        );
     }
 
-    Ok(())
-}
-
-async fn store_resources(
-    db_pool: &PgPool,
-    resources_url: &str,
-    access_token: &str,
-    resource_provider_id: String,
-    resource_provider_login_id: i32,
-) -> anyhow::Result<()> {
-    let resources = get_resources(resources_url, access_token).await?;
-    let mut tx = db_pool.begin().await?;
-    db_add_or_update_resources_with_username(
-        &mut tx,
-        resources,
-        resource_provider_id,
-        resource_provider_login_id,
-    )
-    .await?;
     tx.commit().await?;
+
     Ok(())
 }
 
