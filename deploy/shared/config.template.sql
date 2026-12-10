@@ -69,7 +69,7 @@ WHERE NOT EXISTS (
           AND uri = 'https://linktest.develop.tapis.io/v3/oauth2/extensions/oa2/callback'
 );
 
--- Test redirects for the same client: a local test app on port 8000
+-- Test redirects for the same client: a local test app on port 8000 (e.g. TMS-prototyping)
 -- used as client_return_uri, and its Tapis OAuth2 callback.  The server strips the query
 -- and normalizes a bare origin to a trailing slash before an exact match, so both forms
 -- are listed.
@@ -89,7 +89,7 @@ WHERE NOT EXISTS (
           AND ar.uri = v.uri
 );
 
--- Optional local test app on port 8000 that logs in through the
+-- Optional local test app (e.g. TMS-prototyping on port 8000) that logs in through the
 -- portal's /oauth2/authorize and can be delegated to.  Skipped unless the vars file sets
 -- both TMS_PROTO_CLIENT_ID and TMS_PROTO_CLIENT_SECRET, so deployments that don't use it
 -- get no client.  The id doubles as the name (client_name in the portal).
