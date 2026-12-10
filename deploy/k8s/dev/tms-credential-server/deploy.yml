@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tms-credential-server
+spec:
+  selector:
+    matchLabels:
+      app: tms-credential-server
+  template:
+    metadata:
+      labels:
+        app: tms-credential-server
+    spec:
+      containers:
+        - name: tms-credential-server
+          image: tapis/tms-credential-server:dev
+          imagePullPolicy: Always
+          resources: {}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: RUST_BACKTRACE
+              value: "1"
+            - name: TMS_DB_HOST
+              value: "tms-postgres-18"
+            - name: TMS_DB_PORT
+              value: "5432"
+            - name: TMS_DB_DB_NAME
+              value: "tms_db"
+            - name: TMS_DB_USER
+              value: "tms"
+            - name: TMS_DB_USER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: tms-secrets
+                  key: postgres-tms-user-password
+          volumeMounts:
+            - name: tms-credential-server-vol
+              mountPath: /home/tms/tms
+              subPath: tms
+            - name: tms-credential-server-vol
+              mountPath: /home/tms/tms_local
+              subPath: tms_local
+      volumes:
+        - name: tms-credential-server-vol
+          persistentVolumeClaim:
+            claimName: tms-credential-server-vol

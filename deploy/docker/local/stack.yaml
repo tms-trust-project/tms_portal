@@ -1,0 +1,16 @@
+components:
+  - name: db
+    rootDir: deploy/docker/local
+    commands:
+      start: ./scripts/setupTmsPortalPg.sh
+      seed: cat {{ paths.secrets-dir }}/{{ vars.db-seed-data-filename }} | docker exec -i tms_portal_postgres psql -v ON_ERROR_STOP=1 -U tms tms_db
+
+  - name: migrator
+    commands:
+      migrate: >-
+        TMS_PORTAL_DB_HOST=localhost
+        TMS_PORTAL_DB_NAME=tms_db
+        TMS_PORTAL_DB_USER=tms
+        TMS_PORTAL_DB_PASSWORD=tms_password
+        MIGRATIONS_DIR=services/migrator/migrations
+        cargo run -p migrator

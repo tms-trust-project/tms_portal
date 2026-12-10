@@ -1,2 +1,18 @@
----
-# Empty on purpose. Force unstack to only use the base stack.json
+vars:
+  environment: minikube
+
+components:
+  - name: db
+    commands:
+      nuke:
+        command: ./deploy/k8s/{{ vars.environment }}/postgres/nuke.sh
+        confirmation:
+          expect: NUKE
+          message: |
+            =======================================================================================
+            ======= WARNING ======= WARNING ======= WARNING ======= WARNING ======= WARNING =======
+            =======================================================================================
+            ========================== THIS IS A DESTRUCTIVE OPERATION ============================
+            =======================================================================================
+
+            Are you sure you want to delete the local minikube TMS database and all of its data?

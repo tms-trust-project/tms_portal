@@ -1,0 +1,10 @@
+#!/bin/bash
+
+set -e
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
+
+kubectl apply -f pvc.yml
+kubectl apply -f service.yml
+kubectl apply -f deploy.yml

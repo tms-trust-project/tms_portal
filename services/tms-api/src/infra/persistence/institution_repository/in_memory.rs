@@ -95,7 +95,7 @@ mod tests {
     #[tokio::test]
     async fn loads_the_sample_configuration() {
         let repository = InMemoryInstitutionRepository::from_json(include_str!(
-            "../../../../../../deploy/institutions.sample.json"
+            "../../../../../../deploy/examples/institutions.sample.json"
         ))
         .unwrap();
 
