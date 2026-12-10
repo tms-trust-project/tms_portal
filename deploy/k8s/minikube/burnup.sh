@@ -16,6 +16,9 @@ cd "$REPO_ROOT"
 # Start the database
 ./scripts/setupTmsPortalPg.sh
 
+# Let pods resolve host.minikube.internal (postgres, tms_provider)
+"$SCRIPT_DIR"/ensure-host-dns.sh
+
 # Create the secrets
 kubectl apply -f "$SCRIPT_DIR/secrets.yml"
 

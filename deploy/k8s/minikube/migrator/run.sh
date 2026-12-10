@@ -6,9 +6,9 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# Right after `minikube start`, cluster DNS may not be up yet, and the job couldn't
-# resolve host.minikube.internal.
-kubectl -n kube-system rollout status deployment/coredns --timeout=120s
+# The job reaches postgres as host.minikube.internal: wait for CoreDNS and make sure it
+# has that record.
+"$SCRIPT_DIR"/../ensure-host-dns.sh
 
 kubectl delete job tms-migrator --ignore-not-found --wait=true
 kubectl apply -f "$SCRIPT_DIR/job.yaml"
