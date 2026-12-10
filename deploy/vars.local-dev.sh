@@ -5,8 +5,9 @@
 #
 # No secret is stored in this file. Values are read at seed time from the file named by
 # TMS_PORTAL_DEV_ENV, else deploy/dev.env (gitignored; your own overrides), else the
-# committed deploy/dev.env.sample, so a fresh clone seeds without any setup. A variable
-# already set in your environment wins over the file.
+# committed deploy/dev.env.sample. The sample has no Globus credentials, so put yours in
+# deploy/dev.env before seeding. A variable already set in your environment wins over the
+# file.
 
 _lv_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 if [[ -n ${TMS_PORTAL_DEV_ENV:-} ]]; then

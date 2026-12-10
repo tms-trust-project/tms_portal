@@ -3,7 +3,8 @@
 # It only adds or replaces commands for the local cluster; the base stack.yaml and the
 # other environments' overlays are unaffected.
 #
-# A fresh clone runs end to end with no files or secrets to set up:
+# First copy deploy/dev.env.sample to deploy/dev.env and set the Globus client id and
+# secret, then:
 #   minikube start
 #   unstack run init          # build, load, start postgres, migrate, seed, deploy
 #   unstack forward api       # then browse to http://localhost:8080/

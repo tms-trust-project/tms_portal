@@ -97,9 +97,10 @@ docker exec -i tms_portal_postgres \
 Run `scripts/createConfigData.sh -?` to see the generation and key options.
 
 For a local portal on `http://localhost:8080`, use `deploy/vars.local-dev.sh`. It holds no
-values itself and needs no setup: it reads them from the committed `deploy/dev.env.sample`,
-which has working local-development values. To override any of them, copy the sample to
-`deploy/dev.env` (gitignored) and edit that; when it exists, it's read instead of the sample.
+values itself: it reads them from `deploy/dev.env` (gitignored) when it exists, otherwise
+from the committed `deploy/dev.env.sample`. The sample holds no secrets, so copy it to
+`deploy/dev.env` and fill in at least `GLOBUS_CLIENT_ID` and `GLOBUS_CLIENT_SECRET` (a Globus
+app that allows `http://localhost:8080/login/callback` and `/oauth2/callback`).
 ```
 scripts/createConfigData.sh -v deploy/vars.local-dev.sh -o <path outside the repo>/output.sql
 ```
@@ -165,8 +166,9 @@ can go to tacc.tapis.io, and from the chrome dev tools, you can clear the cookie
 new auth check.
 
 ## Run locally on minikube
-A fresh clone runs end to end in minikube with no files or secrets to set up. You need
-docker, [minikube](https://minikube.sigs.k8s.io/), kubectl and unstack 0.7.1 or later.
+You need docker, [minikube](https://minikube.sigs.k8s.io/), kubectl and unstack 0.7.1 or
+later. First copy `deploy/dev.env.sample` to `deploy/dev.env` and set `GLOBUS_CLIENT_ID` and
+`GLOBUS_CLIENT_SECRET` (see above); everything else has working local defaults.
 ```
 minikube start
 unstack run init          # build and load the images, start postgres, migrate, seed, deploy
