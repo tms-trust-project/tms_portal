@@ -41,7 +41,7 @@ impl ResourceProviderLoginRepository for PostgresResourceProviderLoginRepository
             .map_err(|error| anyhow::anyhow!(error))?;
 
         match row {
-            Some(row) => Ok(Some(ResourceProviderLogin::try_from(&row)?)),
+            Some(row) => Ok(Some(ResourceProviderLogin::from(&row))),
             None => Ok(None),
         }
     }

@@ -20,10 +20,18 @@ import { useDelegateProvider } from "@/tms-hooks/useDelegate"
 import { useListDelegations, useListProviderLinks } from "@/tms-hooks"
 import { Spinner } from "@/components/ui/spinner"
 import { DelegationCard } from "./DelegationsListing"
-import { readLinkState } from "@/lib/linkState"
+
+type LinkState = {
+  result?: string
+  returnUri?: string
+  clientName?: string
+  providerName?: string
+  providerId?: string
+}
 
 export function LinkSuccessAlert() {
-  const linkState = readLinkState(window.location.search)
+  const stateParam = new URLSearchParams(window.location.search).get("state")
+  const linkState = stateParam ? (JSON.parse(stateParam) as LinkState) : null
   const { clientName, providerId, providerName, returnUri } = linkState ?? {}
   const [isOpen, setIsOpen] = useState(linkState?.result === "success")
 
