@@ -27,7 +27,7 @@ spec:
         - name: TMS_PORTAL_INSTITUTIONS_CONFIG_FILE
           value: "/etc/tms-api/institutions.json"
         - name: TMS_PORTAL_DB_HOST
-          value: "host.minikube.internal"
+          value: "tms-postgres"
         - name: TMS_PORTAL_DB_NAME
           value: "tms_db"
         - name: TMS_PORTAL_DB_USER

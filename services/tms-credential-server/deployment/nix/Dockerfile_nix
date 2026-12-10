@@ -1,0 +1,34 @@
+# THIS FILE AND NIX USAGE IN GENERAL IS EXPERIMENTAL
+#
+# Use nix flake to build docker image for TMS server.
+
+# Start with nix image for build stage
+FROM nixos/nix:latest AS builder
+
+# Create temporary build area
+COPY . /tmp/build
+WORKDIR /tmp/build
+
+# Run the build
+RUN nix --extra-experimental-features "nix-command flakes" build
+
+# Copy the nix store closure
+RUN mkdir /tmp/nix-store-closure
+RUN nix --extra-experimental-features "nix-command flakes" copy \
+    --no-check-sigs --to /tmp/nix-store-closure $(realpath result)
+
+# Switch to minimal debian image for final staging
+FROM debian:bookworm-slim
+
+# Install less and vim. Add user tapistms
+RUN apt update && apt install -y less vim-tiny && useradd -m tapistms
+
+USER tapistms
+
+WORKDIR /home/tapistms
+
+# Copy build to final image
+COPY --from=builder /tmp/nix-store-closure /
+COPY --from=builder /tmp/build/result /app
+
+CMD ["/app/bin/tms-server-up"]

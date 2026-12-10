@@ -1,6 +1,6 @@
 #!/bin/bash
-# Makes host.minikube.internal resolvable from pods. The migrator and tms-api reach
-# postgres and tms_provider on the host through that name. minikube writes it to the
+# Makes host.minikube.internal resolvable from pods. tms-api reaches tms_provider on
+# the host through that name (RESOURCES_ENDPOINT in deploy/dev.env.sample). minikube writes it to the
 # node's /etc/hosts and normally also adds a `hosts` block to the CoreDNS Corefile,
 # but some starts (seen with minikube v1.39.0) skip the CoreDNS step, and then pods
 # get NXDOMAIN. This adds the block when it's missing. Safe to re-run.

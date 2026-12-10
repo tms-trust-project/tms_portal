@@ -11,8 +11,9 @@ client tms-portal-local-<username> with the callback <base-url>/resources/provid
 (or reuses it, fixing the callback), and then:
   - writes TACC_RP_CLIENT_ID and TACC_RP_CLIENT_SECRET to deploy/dev.env (gitignored;
     created from deploy/dev.env.sample if missing), so every later seed uses them;
-  - updates the `tacc` provider row if the local tms_portal_postgres container is running,
-    so an already seeded database uses them too.
+  - updates the `tacc` provider row in a running local database, so an already seeded
+    database uses them too: tms-postgres in minikube (kube context "minikube"), else the
+    tms_portal_postgres docker container.
 
 Neither the password, the Tapis token nor the client secret is printed.
 """
@@ -29,6 +30,7 @@ from pathlib import Path
 
 TENANT = "https://tacc.tapis.io"
 PG_CONTAINER = "tms_portal_postgres"
+MINIKUBE_PG_DEPLOYMENT = "deploy/tms-postgres"
 DEPLOY_DIR = Path(__file__).resolve().parent.parent / "deploy"
 DEV_ENV = DEPLOY_DIR / "dev.env"
 DEV_ENV_SAMPLE = DEPLOY_DIR / "dev.env.sample"
@@ -129,12 +131,33 @@ def write_dev_env(client_id, client_key):
     print(f"wrote TACC_RP_CLIENT_ID and TACC_RP_CLIENT_SECRET to {DEV_ENV}")
 
 
+def quiet(cmd):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True)
+    except FileNotFoundError:
+        return None
+
+
+def psql_command():
+    """The command that runs psql in the running local database, or None."""
+    psql = ["psql", "-v", "ON_ERROR_STOP=1", "-U", "tms", "-d", "tms_db", "-q", "-t", "-A"]
+    # Only ever the minikube cluster, never whatever cluster the kube context points at.
+    context = quiet(["kubectl", "config", "current-context"])
+    if context and context.returncode == 0 and context.stdout.strip() == "minikube":
+        found = quiet(["kubectl", "--context", "minikube", "get", MINIKUBE_PG_DEPLOYMENT])
+        if found and found.returncode == 0:
+            return ["kubectl", "--context", "minikube", "exec", "-i",
+                    MINIKUBE_PG_DEPLOYMENT, "--"] + psql
+    running = quiet(["docker", "ps", "-q", "-f", f"name=^{PG_CONTAINER}$"])
+    if running and running.returncode == 0 and running.stdout.strip():
+        return ["docker", "exec", "-i", PG_CONTAINER] + psql
+    return None
+
+
 def update_db(client_id, client_key):
-    running = subprocess.run(
-        ["docker", "ps", "-q", "-f", f"name=^{PG_CONTAINER}$"], capture_output=True, text=True
-    )
-    if running.returncode != 0 or not running.stdout.strip():
-        print(f"{PG_CONTAINER} isn't running; the next seed will use the new client")
+    command = psql_command()
+    if command is None:
+        print("no local database is running; the next seed will use the new client")
         return
 
     def literal(value):
@@ -147,8 +170,7 @@ def update_db(client_id, client_key):
         "select oauth2_client_id from identity_providers where id = 'tacc';\n"
     )
     result = subprocess.run(
-        ["docker", "exec", "-i", PG_CONTAINER, "psql", "-v", "ON_ERROR_STOP=1",
-         "-U", "tms", "-d", "tms_db", "-q", "-t", "-A"],
+        command,
         input=sql,
         capture_output=True,
         text=True,

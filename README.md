@@ -175,13 +175,16 @@ unstack forward api       # keep it running, then browse to http://localhost:808
 With the kube context `minikube`, unstack applies the minikube overlay
 (`deploy/k8s/minikube/stack.yaml`). `init`:
 - builds `tapis/tms-api:minikube` and `tapis/tms-migrator:minikube` and loads them into minikube;
-- starts postgres in docker on the host (`scripts/setupTmsPortalPg.sh`), which the pods reach
-  at `host.minikube.internal:5432`;
-- applies `deploy/k8s/minikube/secrets.yml` and runs the migrator job, waiting for it;
+- applies `deploy/k8s/minikube/secrets.yml`;
+- starts postgres in the cluster (deployment and service `tms-postgres`, data on a PVC) and
+  creates the `tms` role and database (`deploy/k8s/minikube/postgres/burnup.sh`);
+- runs the migrator job, waiting for it;
 - seeds the database with `deploy/vars.local-dev.sh` (see
   [Populate db with sample data](#populate-db-with-sample-data)), writing the generated SQL
   to `~/tms/secrets/minikube-seed.sql`;
-- deploys the TMS API and waits until it's serving.
+- deploys the TMS API and waits until it's serving. Before that it makes sure the cluster DNS
+  resolves `host.minikube.internal`, which the API uses to reach `tms_provider` on the host
+  (`deploy/k8s/minikube/ensure-host-dns.sh`; some minikube starts leave it out).
 
 Re-running `init` after a code change rebuilds, reloads and restarts the API; the seed
 leaves existing rows alone. Without unstack, load the images yourself and run
@@ -192,9 +195,10 @@ Globus app that allows the `http://localhost:8080` callbacks.
 
 **Linking TACC** needs a Tapis client of your own in the `tacc.tapis.io` tenant. Register one
 once with `python3 scripts/registerTaccRpClient.py` (it prompts for your TACC login). It
-writes the client to `deploy/dev.env` and updates a running database, so no re-seed is
-needed. Without it the portal works, but **Connect** for TACC fails at Tapis.
+writes the client to `deploy/dev.env` and updates the running `tms-postgres`, so no re-seed
+is needed. Without it the portal works, but **Connect** for TACC fails at Tapis.
 
 To stop: `unstack run teardown` removes the TMS resources from minikube and stops postgres,
-keeping its data; then `minikube stop`. To start over from an empty database, run
-`unstack nuke db` (it asks you to type `NUKE`) before `unstack run init`.
+keeping its PVC and data; then `minikube stop`. To start over from an empty database, run
+`unstack nuke db` (it asks you to type `NUKE`; it deletes postgres and its PVC) before
+`unstack run init`. To query the database: `kubectl exec -it deploy/tms-postgres -- psql -U tms tms_db`.

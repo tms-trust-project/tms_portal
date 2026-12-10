@@ -1,0 +1,32 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: tms-stage-credential-server
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: tms-stage-credential-server
+          image: tapis/tms-credential-server:dev
+          imagePullPolicy: Always
+          securityContext:
+            runAsUser: 0
+            runAsGroup: 0
+            runAsNonRoot: false
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              echo "Initialize persistent TMS runtime directories"
+              mkdir -p /data/pvc/tms /data/pvc/tms_local
+              chown -R tms:tms /data/pvc/tms /data/pvc/tms_local
+              chmod 700 /data/pvc/tms /data/pvc/tms_local
+              ls -la /data/pvc
+          volumeMounts:
+            - name: tms-credential-server-vol
+              mountPath: /data/pvc
+      volumes:
+        - name: tms-credential-server-vol
+          persistentVolumeClaim:
+            claimName: tms-credential-server-vol
+  backoffLimit: 4

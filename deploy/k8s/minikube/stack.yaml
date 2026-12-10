@@ -8,30 +8,35 @@
 #   unstack run init          # build, load, start postgres, migrate, seed, deploy
 #   unstack forward api       # then browse to http://localhost:8080/
 #
+# Postgres runs in the cluster (deployment and service tms-postgres, data on a PVC).
 # The seed reads deploy/dev.env if it exists, otherwise the committed deploy/dev.env.sample
 # (see deploy/vars.local-dev.sh).
 
 vars:
+  environment: minikube
   # keep the generated seed apart from other environments' output.sql in the secrets dir
   db-seed-data-filename: minikube-seed.sql
 
 components:
   - name: db
     commands:
-      start: ./scripts/setupTmsPortalPg.sh
       create-data: >-
         (umask 077 && mkdir -p {{ paths.secrets-dir }} &&
         ./scripts/createConfigData.sh -v ./deploy/vars.local-dev.sh
         -o {{ paths.secrets-dir }}/{{ vars.db-seed-data-filename }})
-      seed: >-
-        docker exec -i tms_portal_postgres psql -v ON_ERROR_STOP=1 -U tms -d tms_db
-        < {{ paths.secrets-dir }}/{{ vars.db-seed-data-filename }}
-      stop: PG_PORT=5432 PG_ADMIN_PASS=unused docker compose -f deploy/docker-compose.yml down
+      stop: ./deploy/k8s/{{ vars.environment }}/postgres/burndown.sh
       nuke:
-        command: PG_PORT=5432 PG_ADMIN_PASS=unused docker compose -f deploy/docker-compose.yml down -v
+        command: ./deploy/k8s/{{ vars.environment }}/postgres/nuke.sh
         confirmation:
           expect: NUKE
-          message: Delete the local TMS database container and its data volume?
+          message: |
+            =======================================================================================
+            ======= WARNING ======= WARNING ======= WARNING ======= WARNING ======= WARNING =======
+            =======================================================================================
+            ========================== THIS IS A DESTRUCTIVE OPERATION ============================
+            =======================================================================================
+
+            Are you sure you want to delete the local minikube TMS database and all of its data?
 
   - name: api
     commands:

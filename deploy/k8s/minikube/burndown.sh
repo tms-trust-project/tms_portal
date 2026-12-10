@@ -1,6 +1,7 @@
 #!/bin/bash
 # Removes every TMS resource from the local minikube cluster. Safe to run when some or
-# all of them are already gone. Postgres runs in docker on the host and is left alone.
+# all of them are already gone. Postgres is left alone: postgres/burndown.sh stops it
+# (keeping its PVC) and postgres/nuke.sh deletes it with its data.
 
 set -euo pipefail
 

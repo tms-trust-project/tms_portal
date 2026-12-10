@@ -2,51 +2,101 @@ name: TMS Core CI
 
 on:
   push:
-    branches: [ dev, staging, main ]
+    branches: [dev, staging, main]
     tags:
       - 'v*.*.*'
       - 'v*'
   pull_request:
-    branches: [ dev, staging, main ]
+    branches: [dev, staging, main]
+
+env:
+  UNSTACK_VERSION: 0.7.1
+  DEV_REDIRECT_URI: https://tms-portal-dev.savanna.tacc.cloud
+  STAGING_REDIRECT_URI: https://tms-portal-stage.savanna.tacc.cloud
+  PROD_REDIRECT_URI: https://tms-portal.savanna.tacc.cloud
 
 jobs:
-  resolve-image-tag:
+  resolve-deployment-values:
     runs-on: ubuntu-latest
     outputs:
       image_tag: ${{ steps.resolve.outputs.image_tag }}
+      redirect_uri: ${{ steps.resolve.outputs.redirect_uri }}
+      unstack_version: ${{ steps.resolve.outputs.unstack_version }}
+
     steps:
       - id: resolve
-        name: Set_image
+        name: Resolve image tag and redirect URI
         shell: bash
-        run: |
+        run: | # shell
           image_tag="$GITHUB_REF_NAME"
 
           if [[ "$GITHUB_REF_TYPE" == "tag" && "$image_tag" == v* ]]; then
             image_tag="${image_tag#v}"
           fi
 
-          # Replaces "/" in the ref name with "-""
-          image_tag=$(echo $image_tag | sed -e "s|/|-|g")
+          image_tag="${image_tag//\//-}"
+
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            redirect_uri="$PROD_REDIRECT_URI"
+          else
+            if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+              branch="$GITHUB_BASE_REF"
+            else
+              branch="$GITHUB_REF_NAME"
+            fi
+
+            case "$branch" in
+              dev)
+                redirect_uri="$DEV_REDIRECT_URI"
+                ;;
+              staging)
+                redirect_uri="$STAGING_REDIRECT_URI"
+                ;;
+              main)
+                redirect_uri="$PROD_REDIRECT_URI"
+                ;;
+              *)
+                echo "Unsupported branch: $branch" >&2
+                exit 1
+                ;;
+            esac
+          fi
 
           echo "image_tag=$image_tag" >> "$GITHUB_OUTPUT"
+          echo "redirect_uri=$redirect_uri" >> "$GITHUB_OUTPUT"
+          echo "unstack_version=$UNSTACK_VERSION" >> "$GITHUB_OUTPUT"
+
+  tms-ui:
+    uses: ./.github/workflows/client-ci.yml
 
   tms-api:
     needs:
-      - resolve-image-tag
+      - resolve-deployment-values
+      - tms-ui
     secrets: inherit
     uses: ./.github/workflows/tms-api.yml
     with:
+      unstack_version: ${{ needs.resolve-deployment-values.outputs.unstack_version }}
       image_name: tapis/tms-api
-      image_tag: ${{ needs.resolve-image-tag.outputs.image_tag }}
+      image_tag: ${{ needs.resolve-deployment-values.outputs.image_tag }}
+      redirect_uri: ${{ needs.resolve-deployment-values.outputs.redirect_uri }}
 
   tms-migrator:
     needs:
-      - resolve-image-tag
+      - resolve-deployment-values
     secrets: inherit
     uses: ./.github/workflows/migrator.yml
     with:
+      unstack_version: ${{ needs.resolve-deployment-values.outputs.unstack_version }}
       image_name: tapis/tms-migrator
-      image_tag: ${{ needs.resolve-image-tag.outputs.image_tag }}
-      
-  tms-ui:
-    uses: ./.github/workflows/client-ci.yml
+      image_tag: ${{ needs.resolve-deployment-values.outputs.image_tag }}
+
+  # tms-credential-server:
+  #   needs:
+  #     - resolve-deployment-values
+  #   secrets: inherit
+  #   uses: ./.github/workflows/tms-credential-server.yml
+  #   with:
+  #     unstack_version: ${{ needs.resolve-deployment-values.outputs.unstack_version }}
+  #     image_name: tapis/tms-credential-server
+  #     image_tag: ${{ needs.resolve-deployment-values.outputs.image_tag }}
