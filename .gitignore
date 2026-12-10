@@ -6,3 +6,6 @@
 .run
 deploy/migrations
 /dist
+
+# local seed credentials (see deploy/dev.env.sample)
+deploy/dev.env
