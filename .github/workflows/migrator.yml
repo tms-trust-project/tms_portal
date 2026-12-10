@@ -3,6 +3,9 @@ name: TMS Migrator
 on:
   workflow_call:
     inputs:
+      unstack_version:
+        required: true
+        type: string
       image_name:
         required: true
         type: string
@@ -31,14 +34,23 @@ jobs:
         with:
           username: ${{ secrets.CIC_DOCKERHUB_USERNAME }}
           password: ${{ secrets.CIC_DOCKERHUB_ACCESS_TOKEN }}
+      - name: Setup Unstack
+        uses: nathandf/unstack/.github/actions/setup-unstack@main
+        with:
+          version: ${{ inputs.unstack_version }}
       - name: Build Image
-        run: >-
-          docker buildx build
-          --platform linux/x86_64
-          --no-cache
-          --progress=plain
-          --file services/migrator/Dockerfile
-          --tag ${{ inputs.image_name }}:${{ inputs.image_tag }}
-          .
+        env:
+          IMAGE_NAME: ${{ inputs.image_name }}
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: | # shell
+          unstack --overlay gh-actions build migrator \
+            -t migrator-image-name "$IMAGE_NAME" \
+            --arg image-tag "$IMAGE_TAG"
       - name: Push Image
-        run: docker push ${{ inputs.image_name }}:${{ inputs.image_tag }}
+        env:
+          IMAGE_NAME: ${{ inputs.image_name }}
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: | # shell
+          unstack --overlay gh-actions push migrator \
+            -t migrator-image-name "$IMAGE_NAME" \
+            --arg image-tag "$IMAGE_TAG"

@@ -2,10 +2,6 @@ name: Client CI
 
 on:
   workflow_call:
-  push:
-    branches: [master]
-  pull_request:
-    branches: ["**"]
 
 permissions:
   contents: read

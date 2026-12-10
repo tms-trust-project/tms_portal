@@ -1,0 +1,12 @@
+#!/bin/bash
+
+set -e
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
+
+kubectl delete -f deploy.yml
+#
+# In case we ever want to wait
+#kubectl wait --timeout=200s --for=delete pod -l app=tms-server
+

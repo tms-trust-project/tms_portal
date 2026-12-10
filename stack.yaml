@@ -12,6 +12,12 @@ overlays:
     autodetectChecks:
       - command -v kubectl >/dev/null 2>&1 || exit 2
       - test "$(kubectl config current-context)" = "minikube"
+
+  gh-actions:
+    path: ./deploy/gh-actions/stack.yaml
+    autodetectChecks:
+      - test "$GITHUB_ACTIONS" = "true"
+
   dev:
     path: ./deploy/k8s/dev/stack.yaml
     autodetectChecks:
@@ -92,6 +98,24 @@ components:
       watch: kubectl logs deployment/tms-api -f
       exec: kubectl exec -it deployment/tms-api -- bash
 
+  - name: credential-server
+    description: Builds, stages, and deploys the TMS Credential Server.
+    aliases: ["cred-server", "cred", "cs"]
+    labels: []
+    rootDir: services/tms-credential-server
+    commands:
+      build: |
+        {{ programs.docker }} build \
+          -f {{ self.rootDir }}/Dockerfile \
+          --build-arg SERVICE_NAME=tms-credential-server \
+          -t tapis/tms-{{ self.name }}:{{ vars.environment }} .
+      load: "{{ programs.minikube }} image load tapis/tms-{{ self.name }}:{{ vars.environment }} --overwrite"
+      stage: ./deploy/k8s/{{ vars.environment }}/tms-credential-server/stage.sh
+      start: ./deploy/k8s/{{ vars.environment }}/tms-credential-server/burnup
+      stop: ./deploy/k8s/{{ vars.environment }}/tms-credential-server/burndown
+      logs: kubectl logs deployment/tms-credential-server
+      watch: kubectl logs deployment/tms-credential-server -f
+
   - name: db
     description: Starts, initializes, and seeds the PostgreSQL database.
     aliases:
@@ -100,7 +124,7 @@ components:
     labels: []
     rootDir: deploy/k8s/{{ vars.environment }}/postgres
     commands:
-      start: "{{ programs.docker }} compose -f deploy/docker-compose.yml up --wait && sleep 5"
+      start: "{{ programs.docker }} compose -f deploy/docker/local/docker-compose.yml up --wait && sleep 5"
       setup: "./scripts/setupTmsPortalPg.sh"
       create-data: ./scripts/createConfigData.sh -v {{ paths.tms-config-seed-vars-file }} -o {{ paths.secrets-dir }}/{{ vars.db-seed-data-filename }}
       seed: cat {{ paths.secrets-dir }}/{{ vars.db-seed-data-filename }} | docker exec -i tms_portal_postgres psql -U tms tms_db
@@ -218,6 +242,18 @@ sequences:
       - c.api.load
       - c.api.start
 
+  initialize-credential-server:
+    aliases:
+      - init-credential-server
+      - init-cred-server
+      - init-cs
+    description: Builds, loads, stages, and starts the TMS Credential Server.
+    callables:
+      - c.credential-server.build
+      - c.credential-server.load
+      - c.credential-server.stage
+      - c.credential-server.start
+
   generate-specs:
     aliases:
       - gen-specs
@@ -253,3 +289,4 @@ sequences:
       - c.secrets.create
       - s.init-db
       - s.init-api
+      - s.initialize-credential-server
