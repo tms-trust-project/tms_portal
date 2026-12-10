@@ -8,20 +8,22 @@ use sqlx::{Error, PgPool, PgTransaction, Row, query};
 use std::collections::HashSet;
 use tms_lib::utils::service_error::ServiceError::BadRequest;
 
-impl From<&PgRow> for ResourceProviderLogin {
-    fn from(row: &PgRow) -> Self {
-        ResourceProviderLogin {
-            id: row.get("id"),
-            tms_identity: row.get("tms_identity"),
-            rp_account: row.get("rp_account"),
-            rp_id: row.get("rp_id"),
-            last_login: row.get("last_login"),
-            enabled: row.get("enabled"),
-            created: row.get("created"),
-            updated: row.get("updated"),
-            rp_token: row.get("rp_token"),
-            rp_token_refresh: row.get("rp_token_refresh"),
-        }
+impl TryFrom<&PgRow> for ResourceProviderLogin {
+    type Error = anyhow::Error;
+    fn try_from(value: &PgRow) -> Result<Self, Self::Error> {
+        Ok(ResourceProviderLogin {
+            id: value.get("id"),
+            tms_identity: value.get("tms_identity"),
+            rp_account: value.get("rp_account"),
+            rp_id: value.get("rp_id"),
+            last_login: value.get("last_login"),
+            enabled: value.get("enabled"),
+            created: value.get("created"),
+            updated: value.get("updated"),
+            // the migrations name these rp_access_token / rp_refresh_token, and allow NULL
+            rp_token: value.get("rp_access_token"),
+            rp_token_refresh: value.get("rp_refresh_token"),
+        })
     }
 }
 
@@ -171,13 +173,13 @@ pub async fn db_add_or_update_resource_account_login<'a>(
     match query(
         "INSERT INTO resource_provider_logins
             (tms_identity, rp_account, rp_id,
-             last_login, enabled, rp_token, rp_token_refresh) VALUES ($1, $2, $3, $4, true, $5, $6)
+             last_login, enabled, rp_access_token, rp_refresh_token) VALUES ($1, $2, $3, $4, true, $5, $6)
                       ON CONFLICT (tms_identity, rp_id, rp_account)
                           DO UPDATE SET 
                             last_login=excluded.last_login, 
                             updated=now(),
-                            rp_token=excluded.rp_token,
-                            rp_token_refresh=excluded.rp_token_refresh
+                            rp_access_token=excluded.rp_access_token,
+                            rp_refresh_token=excluded.rp_refresh_token
              returning *",
     )
     .bind(tms_identity)
@@ -189,7 +191,7 @@ pub async fn db_add_or_update_resource_account_login<'a>(
     .fetch_one(&mut **tx)
     .await
     {
-        Ok(row) => Ok(ResourceProviderLogin::from(&row)),
+        Ok(row) => Ok(ResourceProviderLogin::try_from(&row)?),
         Err(error) => Err(anyhow!(error)),
     }
 }
@@ -213,7 +215,7 @@ pub async fn db_get_resource_provider_login<'a>(
         .map_err( |error| anyhow::anyhow!(error))?;
 
     match row {
-        Some(row) => Ok(Some(ResourceProviderLogin::from(&row))),
+        Some(row) => Ok(Some(ResourceProviderLogin::try_from(&row)?)),
         None => Ok(None),
     }
 }
@@ -232,7 +234,7 @@ pub async fn db_delete_resource_provider_link<'a>(
     .fetch_one(&mut **tx)
     .await
     {
-        Ok(row) => Ok(ResourceProviderLogin::from(&row)),
+        Ok(row) => Ok(ResourceProviderLogin::try_from(&row)?),
         Err(Error::RowNotFound) => Err(BadRequest(format!(
             "Resource provider link id {} not found for tms_identity {}",
             resource_provider_link_id, tms_identity
