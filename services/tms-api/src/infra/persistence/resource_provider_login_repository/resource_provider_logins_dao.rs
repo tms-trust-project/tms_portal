@@ -204,7 +204,7 @@ pub async fn db_get_resource_provider_login<'a>(
     last_login: DateTime<Utc>,
     enabled: bool,
 ) -> anyhow::Result<Option<ResourceProviderLogin>> {
-    let row = query("SELECT * FROM resource_provider_logins WHERE tms_identity = $1 and rp_account=$2 and rp_id=$3 and last_login >= $4 and enabled is $5")
+    let row = query("SELECT * FROM resource_provider_logins WHERE tms_identity = $1 and rp_account=$2 and rp_id=$3 and last_login >= $4 and enabled=$5")
         .bind(tms_identity)
         .bind(rp_account)
         .bind(rp_id)
