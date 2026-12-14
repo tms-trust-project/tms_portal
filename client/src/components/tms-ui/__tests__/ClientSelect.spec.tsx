@@ -22,10 +22,7 @@ describe("ClientSelect", () => {
     await user.click(screen.getByRole("button", { name: /Select Client/ }))
     expect(
       await screen.findByRole("menuitem", { name: /Link Test/ })
-    ).toHaveAttribute(
-      "href",
-      "/?client_return_uri=http%3A%2F%2Flocalhost%3A8000&client_name=Link%20Test"
-    )
+    ).toHaveAttribute("href", "/?client_name=Link%20Test")
   })
 
   test("lists only enabled clients with a uri", async () => {

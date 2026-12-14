@@ -143,4 +143,17 @@ describe("link identity modal", () => {
     ).not.toBeInTheDocument()
     expect(document.querySelector('a[href^="javascript:"]')).toBeNull()
   })
+
+  test("shows no return button for a client the gateway didn't pass a return uri for", async () => {
+    // what the client picker sends: the client only
+    renderModal({ clientReturnUri: null })
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Add Provider/i })
+    )
+    expect(await screen.findByRole("dialog")).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: "Return to Science Gateway" })
+    ).not.toBeInTheDocument()
+  })
 })
