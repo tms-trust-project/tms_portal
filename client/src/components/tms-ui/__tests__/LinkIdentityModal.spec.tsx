@@ -129,4 +129,18 @@ describe("link identity modal", () => {
       screen.getByRole("button", { name: /Add Provider/i })
     ).toBeInTheDocument()
   })
+
+  test("ignores a return uri that isn't an http(s) url", async () => {
+    const queryClient = renderModal({ clientReturnUri: "javascript:alert(1)" })
+    await waitFor(() =>
+      expect(queryClient.getQueryData(["providerLinks"])).toBeDefined()
+    )
+
+    // no gateway to return to: the modal doesn't open itself or offer a return link
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: "Return to Science Gateway" })
+    ).not.toBeInTheDocument()
+    expect(document.querySelector('a[href^="javascript:"]')).toBeNull()
+  })
 })

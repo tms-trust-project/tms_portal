@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use chrono::Utc;
 
+use crate::infra::persistence::client_display_repository::InMemoryClientDisplayRepository;
 use crate::infra::persistence::client_repository::test_fixtures::MockClientRepo;
 use crate::obj_model::allowed_redirect::AllowedRedirect;
 use crate::obj_model::client::test_fixtures::ClientBuilder;
@@ -61,6 +62,7 @@ async fn lists_clients() {
     let service = ClientService::new(
         Arc::new(MockClientRepo::new(vec![first_client, second_client])),
         Arc::new(MockAllowedRedirectRepo::new(vec![])),
+        Arc::new(InMemoryClientDisplayRepository::empty()),
     );
 
     let clients = service
@@ -69,8 +71,45 @@ async fn lists_clients() {
         .expect("clients should be listed");
 
     assert_eq!(clients.len(), 2);
-    assert_eq!(clients[0].client_id, "first-client");
-    assert_eq!(clients[1].client_id, "second-client");
+    assert_eq!(clients[0].client.client_id, "first-client");
+    assert_eq!(clients[1].client.client_id, "second-client");
+    assert!(clients.iter().all(|listing| listing.display.is_none()));
+}
+
+#[tokio::test]
+async fn lists_clients_with_their_display_settings() {
+    let configured = ClientBuilder::new()
+        .with_client_id("configured-client".into())
+        .build();
+    let unconfigured = ClientBuilder::new()
+        .with_client_id("unconfigured-client".into())
+        .build();
+    let displays = InMemoryClientDisplayRepository::from_json(
+        r#"{"clients": [{
+            "client_id": "configured-client",
+            "description": "A gateway",
+            "uri": "https://gateway.example.org/"
+        }]}"#,
+    )
+    .unwrap();
+    let service = ClientService::new(
+        Arc::new(MockClientRepo::new(vec![configured, unconfigured])),
+        Arc::new(MockAllowedRedirectRepo::new(vec![])),
+        Arc::new(displays),
+    );
+
+    let clients = service
+        .list_clients()
+        .await
+        .expect("clients should be listed");
+
+    let display = clients[0]
+        .display
+        .as_ref()
+        .expect("the first client is configured");
+    assert_eq!(display.description.as_deref(), Some("A gateway"));
+    assert_eq!(display.uri.as_deref(), Some("https://gateway.example.org/"));
+    assert!(clients[1].display.is_none());
 }
 
 #[tokio::test]
@@ -88,6 +127,7 @@ async fn finds_client_by_client_id() {
     let service = ClientService::new(
         Arc::new(MockClientRepo::new(vec![client])),
         Arc::new(MockAllowedRedirectRepo::new(vec![redirect])),
+        Arc::new(InMemoryClientDisplayRepository::empty()),
     );
 
     let client_detail = service

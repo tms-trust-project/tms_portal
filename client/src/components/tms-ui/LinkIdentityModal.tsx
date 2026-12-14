@@ -11,8 +11,12 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 
-import { useListProviderLinks, useListProviders } from "@/tms-hooks"
-import { authorizationHref, readLinkState } from "@/lib/linkState"
+import {
+  useClientState,
+  useListProviderLinks,
+  useListProviders,
+} from "@/tms-hooks"
+import { authorizationHref } from "@/lib/linkState"
 
 import { Separator } from "@/components/ui/separator"
 import { UnlinkButton } from "@/components/tms-ui/UnlinkButton"
@@ -26,10 +30,8 @@ type ProviderRow = {
 export function LinkIdentityModal() {
   const { data: providerList } = useListProviders()
   const { data: providerLinkList } = useListProviderLinks()
-  const searchParams = new URLSearchParams(window.location.search)
-  const returnUri = searchParams.get("client_return_uri")
-  const clientName = searchParams.get("client_name")
-  const linkStateParams = readLinkState(window.location.search)
+
+  const { returnUri, clientName, hasLinkSuccess } = useClientState()
 
   const linkedProviderIds = new Set(
     (providerLinkList ?? []).map((link) => link.rp_id)
@@ -46,7 +48,8 @@ export function LinkIdentityModal() {
   ]
 
   const [openState, setOpenState] = useState(
-    !!returnUri && linkStateParams?.result !== "success"
+    // auto-open on initial visit from gateway, NOT on successful linking.
+    !!returnUri && !hasLinkSuccess
   )
 
   return (
@@ -82,8 +85,8 @@ export function LinkIdentityModal() {
                   render={
                     <a
                       href={authorizationHref(provider, {
-                        returnUri,
-                        clientName,
+                        returnUri: returnUri ?? null,
+                        clientName: clientName ?? null,
                       })}
                     >
                       {isLinked && <RefreshCcw className="mr-1 size-4" />}

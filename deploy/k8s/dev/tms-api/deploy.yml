@@ -26,6 +26,8 @@ spec:
           value: "/etc/tms-api"
         - name: TMS_PORTAL_INSTITUTIONS_CONFIG_FILE
           value: "/etc/tms-api/institutions.json"
+        - name: TMS_PORTAL_CLIENTS_CONFIG_FILE
+          value: "/etc/tms-api/clients.json"
         - name: TMS_PORTAL_DB_HOST
           value: "tms-postgres-18"
         - name: TMS_PORTAL_DB_NAME

@@ -1,6 +1,7 @@
 pub mod allowed_redirect;
 pub mod auth_code_data;
 pub mod client;
+pub mod client_display;
 pub mod configuration;
 pub mod delegation;
 pub mod identity_provider;

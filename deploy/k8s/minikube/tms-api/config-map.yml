@@ -105,3 +105,22 @@ data:
         }
       ]
     }
+  # the client picker's description and uri for each client, by client_id (clients.client_id).
+  # Placeholder data for the two clients createConfigData.sh seeds: local-tapisauth stands for the
+  # vars file's TAPIS_AUTH_CLIENT_ID (replace it with yours), and its uri is the local Tapis demo
+  # from TMS-prototyping, so the picker lists it; tms (the portal itself) has no uri, so /clients
+  # lists it but the picker doesn't offer it.
+  clients.json: |
+    {
+      "clients": [
+        {
+          "client_id": "local-tapisauth",
+          "description": "Placeholder: the local Tapis linktest tenant gateway.",
+          "uri": "http://localhost:8000"
+        },
+        {
+          "client_id": "tms",
+          "description": "Placeholder: the TMS portal itself."
+        }
+      ]
+    }
