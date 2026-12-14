@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label"
 import { authorizeHref, getAuthorizeRequest } from "@/lib/authorizeRequest"
 import { loginErrorMessage, withoutLoginError } from "@/lib/loginError"
 import { loginHref } from "@/lib/loginHref"
-import { useListInstitutions } from "@/tms-hooks"
+import { useClientState, useListInstitutions } from "@/tms-hooks"
 
 /*
 Why the last login didn't work, from the ?error=<code> the server adds when it sends a
@@ -68,6 +68,8 @@ export function LoginLanding() {
   const [authorizeRequest] = useState(() =>
     getAuthorizeRequest(window.location.search)
   )
+  // a gateway's client_return_uri and client_name, kept through the portal login
+  const { returnUri, clientName } = useClientState()
   // /institutions is public, so any failure (a 401 included) means the list is unavailable
   const { data: institutions, isPending, isError } = useListInstitutions()
   const [selected, setSelected] = useState("")
@@ -146,7 +148,10 @@ export function LoginLanding() {
                 href={
                   authorizeRequest
                     ? authorizeHref(authorizeRequest, institutionId)
-                    : loginHref(institutionId)
+                    : loginHref(institutionId, undefined, {
+                        returnUri,
+                        clientName,
+                      })
                 }
               >
                 <LogIn /> Log In

@@ -49,6 +49,32 @@ describe("ProviderCard", () => {
     expect(screen.queryByRole("button", { name: /Manage/ })).toBeNull()
   })
 
+  test("Renders the manage button only on the linked provider's card", async () => {
+    window.history.replaceState(
+      {},
+      "",
+      `/?state=${encodeURIComponent(JSON.stringify(linkState))}`
+    )
+
+    renderWithQueryClient(
+      <>
+        <ProviderCard provider={providerLink} />
+        <ProviderCard
+          provider={{
+            ...providerLink,
+            id: 111,
+            rp_id: "other",
+            resource_provider_name: "Other Resource Provider",
+          }}
+        />
+      </>
+    )
+
+    // wait for the linked card's button, so the other card has had the same data to render
+    await screen.findByRole("button", { name: /Manage/ })
+    expect(screen.getAllByRole("button", { name: /Manage/ })).toHaveLength(1)
+  })
+
   test("Renders no manage button when the state param isn't JSON", async () => {
     window.history.replaceState({}, "", "/?state=not-json")
 

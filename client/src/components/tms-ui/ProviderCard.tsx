@@ -18,8 +18,10 @@ export function ProviderCard({
   provider,
   children,
 }: React.PropsWithChildren<{ provider: ProviderLink; identity?: string }>) {
-  // only after linking an identity for a gateway, the same case LinkSuccessAlert handles
-  const { hasLinkSuccess } = useClientState()
+  // only after linking an identity for a gateway, the same case LinkSuccessAlert handles,
+  // and only on the card of the provider just linked: the dialog delegates that provider
+  const { hasLinkSuccess, providerId } = useClientState()
+  const canManage = hasLinkSuccess && providerId === provider.rp_id
   return (
     <Card className="border-border/60 shadow-sm">
       <CardHeader>
@@ -44,7 +46,7 @@ export function ProviderCard({
         <div>
           <h2 className="text-base font-semibold">
             Current Delegations{" "}
-            {hasLinkSuccess && (
+            {canManage && (
               <LinkSuccessAlert
                 trigger={
                   <Button variant="outline" size="sm" className="ml-1">
