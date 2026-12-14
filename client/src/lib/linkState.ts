@@ -26,11 +26,24 @@ export function readLinkState(search: string): LinkState | null {
   }
 }
 
-// drops ?state= from the address bar, so a reload doesn't report the link again
-export function clearLinkState() {
+/*
+drops ?state= from the address bar, so a reload doesn't report the link again.  A link a
+gateway started carries that gateway only in the state, so the gateway's return uri and
+name, when given, go back in the url as client_return_uri and client_name: the page still
+knows which gateway the user came from (and can send them back), it just stops reporting
+the link.
+ */
+export function clearLinkState({
+  returnUri,
+  clientName,
+}: { returnUri?: string; clientName?: string } = {}) {
   const url = new URL(window.location.href)
   if (!url.searchParams.has("state")) return
   url.searchParams.delete("state")
+  if (returnUri && !url.searchParams.has("client_return_uri"))
+    url.searchParams.set("client_return_uri", returnUri)
+  if (clientName && !url.searchParams.has("client_name"))
+    url.searchParams.set("client_name", clientName)
   window.history.replaceState(window.history.state, "", url)
 }
 

@@ -16,7 +16,7 @@ import {
   AlertTitle,
 } from "@/components/ui/alert"
 import { CheckCircle2Icon, InfoIcon } from "lucide-react"
-import React, { useState } from "react"
+import React, { useEffect, useState } from "react"
 import { useDelegateProvider } from "@/tms-hooks/useDelegate"
 import {
   useClientState,
@@ -25,14 +25,18 @@ import {
 } from "@/tms-hooks"
 import { Spinner } from "@/components/ui/spinner"
 import { DelegationCard } from "./DelegationsListing"
+import { clearLinkState } from "@/lib/linkState"
 
 export function LinkSuccessAlert({
   trigger,
 }: {
   trigger?: React.ReactElement
 }) {
-  const { clientName, returnUri, providerId, providerName, hasLinkSuccess } =
-    useClientState()
+  // read once: once the delegation succeeds the link state leaves the url (below), and the
+  // open dialog must keep showing the same link and its way back to the gateway
+  const currentClientState = useClientState()
+  const [{ clientName, returnUri, providerId, providerName, hasLinkSuccess }] =
+    useState(currentClientState)
 
   const [isOpen, setIsOpen] = useState(!trigger && hasLinkSuccess)
 
@@ -54,6 +58,10 @@ export function LinkSuccessAlert({
     providerId: providerId ?? "",
     providerAccount: mostRecentProvider?.rp_account ?? "",
   })
+  // the delegation is done, so a reload shouldn't offer it again
+  useEffect(() => {
+    if (isSuccess) clearLinkState({ returnUri, clientName })
+  }, [isSuccess, returnUri, clientName])
   if (!mostRecentProvider || !returnUri || !clientName) return null
 
   // useClientState only returns an absolute http(s) returnUri, so this can't throw

@@ -83,8 +83,24 @@ function formatDate(value: string) {
       }).format(date)
 }
 
-export function DelegationsListing() {
-  const { data: delegations } = useListDelegations()
+/*
+A provider card's delegations: the ones of that provider and account.  /delegations lists
+all of the user's delegations, so without a provider every card would show every one.
+Leaving both out lists them all.
+ */
+export function DelegationsListing({
+  providerId,
+  rpAccount,
+}: {
+  providerId?: string
+  rpAccount?: string
+} = {}) {
+  const { data: allDelegations } = useListDelegations()
+  const delegations = allDelegations?.filter(
+    (delegation) =>
+      (providerId === undefined || delegation.rp_id === providerId) &&
+      (rpAccount === undefined || delegation.rp_account === rpAccount)
+  )
 
   if (!delegations) return null
   if (delegations.length === 0)
@@ -100,7 +116,7 @@ export function DelegationsListing() {
     )
   return (
     <ul>
-      {delegations?.map((d) => (
+      {delegations.map((d) => (
         <DelegationCard key={d.id} delegation={d} />
       ))}
     </ul>

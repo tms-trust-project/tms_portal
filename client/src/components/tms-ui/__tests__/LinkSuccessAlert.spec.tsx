@@ -97,6 +97,37 @@ describe("LinkSuccessAlert", () => {
     ).not.toBeInTheDocument()
   })
 
+  test("drops the link state from the url once delegated, keeping the gateway", async () => {
+    renderAlert()
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Confirm Delegation/i })
+    )
+    expect(await screen.findByText("Delegation successful")).toBeInTheDocument()
+
+    const search = new URLSearchParams(window.location.search)
+    expect(search.has("state")).toBe(false)
+    expect(search.get("client_return_uri")).toBe(returnUri)
+    expect(search.get("client_name")).toBe("Link Test")
+    // the open dialog still shows the link and the way back
+    expect(screen.getByText(/jarosenb@tacc/)).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Return to Science Gateway" })
+    ).toHaveAttribute("href", returnUri)
+  })
+
+  test("keeps the link state in the url until the delegation succeeds", async () => {
+    server.use(
+      http.post("/delegations", () => HttpResponse.json({}, { status: 500 }))
+    )
+    renderAlert()
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Confirm Delegation/i })
+    )
+    expect(await screen.findByText("Delegation Error")).toBeInTheDocument()
+
+    expect(new URLSearchParams(window.location.search).has("state")).toBe(true)
+  })
+
   test("shows an error and retry action when delegation fails", async () => {
     server.use(
       http.post("/delegations", () => HttpResponse.json({}, { status: 500 }))

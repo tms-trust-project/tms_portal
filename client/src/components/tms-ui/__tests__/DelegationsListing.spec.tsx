@@ -74,4 +74,39 @@ describe("delegations listing", () => {
       await screen.findByText(/No current delegations/i)
     ).toBeInTheDocument()
   })
+
+  test("lists only the delegations of the card's provider and account", async () => {
+    delegations.create(testDelegation)
+    delegations.create({
+      ...testDelegation,
+      id: 104,
+      client_name: "Other Provider Gateway",
+      rp_id: "other",
+      rp_account: "jarosenb@other",
+    })
+    delegations.create({
+      ...testDelegation,
+      id: 105,
+      client_name: "Other Account Gateway",
+      rp_account: "someone_else@tacc",
+    })
+    renderWithQueryClient(
+      <DelegationsListing providerId="tacc" rpAccount="jarosenb@tacc" />
+    )
+
+    expect(await screen.findByText("Link Test")).toBeInTheDocument()
+    expect(screen.queryByText("Other Provider Gateway")).not.toBeInTheDocument()
+    expect(screen.queryByText("Other Account Gateway")).not.toBeInTheDocument()
+  })
+
+  test("says there are none when only other providers have delegations", async () => {
+    delegations.create({ ...testDelegation, rp_id: "other" })
+    renderWithQueryClient(
+      <DelegationsListing providerId="tacc" rpAccount="jarosenb@tacc" />
+    )
+
+    expect(
+      await screen.findByText(/No current delegations/i)
+    ).toBeInTheDocument()
+  })
 })

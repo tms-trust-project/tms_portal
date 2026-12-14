@@ -31,6 +31,38 @@ describe("clearLinkState", () => {
     clearLinkState()
     expect(window.location.search).toBe("?keep=1")
   })
+
+  test("keeps the gateway in the url as client_return_uri and client_name", () => {
+    window.history.replaceState({}, "", "/?state=x")
+    clearLinkState({
+      returnUri: "https://gateway.example/jobs/?a=1&b=2",
+      clientName: "Link Test",
+    })
+    const search = new URLSearchParams(window.location.search)
+    expect(search.has("state")).toBe(false)
+    expect(search.get("client_return_uri")).toBe(
+      "https://gateway.example/jobs/?a=1&b=2"
+    )
+    expect(search.get("client_name")).toBe("Link Test")
+  })
+
+  test("doesn't replace a client already in the url", () => {
+    window.history.replaceState(
+      {},
+      "",
+      "/?state=x&client_return_uri=https%3A%2F%2Fa.example%2F&client_name=A"
+    )
+    clearLinkState({ returnUri: "https://b.example/", clientName: "B" })
+    const search = new URLSearchParams(window.location.search)
+    expect(search.getAll("client_return_uri")).toEqual(["https://a.example/"])
+    expect(search.getAll("client_name")).toEqual(["A"])
+  })
+
+  test("changes nothing without a state", () => {
+    window.history.replaceState({}, "", "/?keep=1")
+    clearLinkState({ returnUri: "https://b.example/", clientName: "B" })
+    expect(window.location.search).toBe("?keep=1")
+  })
 })
 
 describe("authorizationHref", () => {
