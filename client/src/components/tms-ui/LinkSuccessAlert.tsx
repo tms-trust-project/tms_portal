@@ -62,10 +62,12 @@ export function LinkSuccessAlert({
   useEffect(() => {
     if (isSuccess) clearLinkState({ returnUri, clientName })
   }, [isSuccess, returnUri, clientName])
-  if (!mostRecentProvider || !returnUri || !clientName) return null
+  // the delegation needs the client and the account; the return uri is optional: a client
+  // that didn't pass one in gets no "Return to Science Gateway" button
+  if (!mostRecentProvider || !clientName) return null
 
   // useClientState only returns an absolute http(s) returnUri, so this can't throw
-  const returnOrigin = new URL(returnUri).origin
+  const returnOrigin = returnUri ? new URL(returnUri).origin : undefined
   const confirmDelegation = () => mutate()
 
   return (
@@ -77,7 +79,8 @@ export function LinkSuccessAlert({
           <AlertDialogDescription>
             You can now delegate access to resources at{" "}
             {providerName ?? "this provider"} so that they are available to user{" "}
-            {mostRecentProvider.rp_account} at {clientName} ({returnOrigin}).{" "}
+            {mostRecentProvider.rp_account} at {clientName}
+            {returnOrigin && ` (${returnOrigin})`}.{" "}
             <strong>
               This action will permit the client to submit jobs and manage data
               on your behalf.
@@ -122,10 +125,12 @@ export function LinkSuccessAlert({
 
         <AlertDialogFooter>
           <AlertDialogCancel>Close Dialog</AlertDialogCancel>
-          <Button
-            nativeButton={false}
-            render={<a href={returnUri}>Return to Science Gateway</a>}
-          />
+          {returnUri && (
+            <Button
+              nativeButton={false}
+              render={<a href={returnUri}>Return to Science Gateway</a>}
+            />
+          )}
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

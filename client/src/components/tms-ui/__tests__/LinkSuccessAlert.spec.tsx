@@ -183,8 +183,36 @@ describe("LinkSuccessAlert", () => {
     expect(screen.queryByText(/jarosenb_old@tacc/)).not.toBeInTheDocument()
   })
 
+  test("offers the delegation without a return button when the client passed no return uri", async () => {
+    renderAlert({ ...linkState, returnUri: undefined })
+
+    expect(
+      await screen.findByText("Authentication Successful")
+    ).toBeInTheDocument()
+    expect(screen.getByText(/jarosenb@tacc at Link Test\./)).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: /Confirm Delegation/i })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: "Return to Science Gateway" })
+    ).not.toBeInTheDocument()
+  })
+
+  test("keeps no return uri in the url after delegating without one", async () => {
+    renderAlert({ ...linkState, returnUri: undefined })
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Confirm Delegation/i })
+    )
+    expect(await screen.findByText("Delegation successful")).toBeInTheDocument()
+
+    const search = new URLSearchParams(window.location.search)
+    expect(search.has("state")).toBe(false)
+    expect(search.has("client_return_uri")).toBe(false)
+    expect(search.get("client_name")).toBe("Link Test")
+  })
+
   test.each(["not a url", "javascript:alert(1)"])(
-    "renders nothing, rather than crashing the page, for a bad return uri: %s",
+    "drops a bad return uri, rather than crashing the page or linking to it: %s",
     async (badUri) => {
       window.history.replaceState(
         {},
@@ -192,18 +220,21 @@ describe("LinkSuccessAlert", () => {
         `/?state=${encodeURIComponent(JSON.stringify({ ...linkState, returnUri: badUri }))}`
       )
       // a render error would unmount the sibling too, so it shows the page survived
-      const { queryClient } = renderWithQueryClient(
+      renderWithQueryClient(
         <>
           <p>rest of the page</p>
           <LinkSuccessAlert />
         </>
       )
-      await waitFor(() =>
-        expect(queryClient.getQueryData(["providerLinks"])).toBeDefined()
-      )
 
+      expect(
+        await screen.findByText("Authentication Successful")
+      ).toBeInTheDocument()
       expect(screen.getByText("rest of the page")).toBeInTheDocument()
-      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole("button", { name: "Return to Science Gateway" })
+      ).not.toBeInTheDocument()
+      expect(document.querySelector(`a[href="${badUri}"]`)).toBeNull()
     }
   )
 })
