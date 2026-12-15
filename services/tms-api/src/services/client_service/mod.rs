@@ -23,8 +23,6 @@ impl ClientService {
         Self { client_repo, allowed_redirect_repo, client_display_repo }
     }
 
-    /// Every client, each with its display settings from the clients configuration file
-    /// (None when the file has no entry for it).
     pub async fn list_clients(&self) -> anyhow::Result<Vec<ClientListing>> {
         let clients = self.client_repo.list().await?;
         let mut listings = Vec::with_capacity(clients.len());

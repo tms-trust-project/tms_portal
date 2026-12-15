@@ -12,6 +12,5 @@ pub struct Client {
     pub enabled: bool,
     pub created: DateTime<Utc>,
     pub updated: DateTime<Utc>,
-    /// The resource provider (identity_providers.id) the client is registered for, if any.
     pub rp_id: Option<String>,
 }

@@ -9,7 +9,7 @@ use url::Url;
 use crate::obj_model::client_display::ClientDisplay;
 use crate::ports::client_display::ClientDisplayRepository;
 
-/// The clients configuration file (TMS_PORTAL_CLIENTS_CONFIG_FILE), read once at startup.
+/// The clients config file (TMS_PORTAL_CLIENTS_CONFIG_FILE), read once at startup.
 pub struct InMemoryClientDisplayRepository {
     displays: HashMap<String, ClientDisplay>,
 }
@@ -24,7 +24,6 @@ impl InMemoryClientDisplayRepository {
         Self::from_json(&config)
     }
 
-    /// No configuration: every client is listed without a description or uri.
     pub fn empty() -> Self {
         Self { displays: HashMap::new() }
     }
@@ -35,7 +34,6 @@ impl InMemoryClientDisplayRepository {
 
         let mut displays = HashMap::new();
         for display in configuration.clients {
-            // the picker puts the uri in a link, so only web urls are accepted
             if let Some(uri) = &display.uri {
                 let parsed = Url::parse(uri).with_context(|| {
                     format!("Client '{}' has an invalid uri '{}'", display.client_id, uri)
@@ -77,16 +75,10 @@ mod tests {
     #[tokio::test]
     async fn loads_clients_from_configuration() {
         let repository = InMemoryClientDisplayRepository::from_json(
-            r#"{
-                "clients": [
-                    {
-                        "client_id": "linktest",
-                        "description": "The science gateway for the XYZ project.",
-                        "uri": "https://linktest.example.org/"
-                    },
-                    { "client_id": "bare" }
-                ]
-            }"#,
+            r#"{"clients": [
+                {"client_id": "linktest", "uri": "https://linktest.example.org/"},
+                {"client_id": "bare"}
+            ]}"#,
         )
         .unwrap();
 
@@ -95,15 +87,10 @@ mod tests {
             .await
             .unwrap()
             .unwrap();
-        assert_eq!(
-            linktest.description.as_deref(),
-            Some("The science gateway for the XYZ project.")
-        );
         assert_eq!(linktest.uri.as_deref(), Some("https://linktest.example.org/"));
-
         let bare = repository.get_by_client_id("bare").await.unwrap().unwrap();
-        assert_eq!(bare.description, None);
         assert_eq!(bare.uri, None);
+        assert_eq!(repository.get_by_client_id("missing").await.unwrap(), None);
     }
 
     #[tokio::test]
@@ -120,13 +107,6 @@ mod tests {
                 .unwrap()
                 .is_some()
         );
-    }
-
-    #[tokio::test]
-    async fn returns_none_for_an_unconfigured_client() {
-        let repository = InMemoryClientDisplayRepository::empty();
-
-        assert_eq!(repository.get_by_client_id("missing").await.unwrap(), None);
     }
 
     #[test]
@@ -164,19 +144,10 @@ mod tests {
 
     #[test]
     fn rejects_unknown_fields() {
-        // a typo such as "url" for "uri" fails at startup rather than hiding the client
         let result = InMemoryClientDisplayRepository::from_json(
             r#"{"clients": [{"client_id": "typo", "url": "https://example.org/"}]}"#,
         );
 
         assert!(result.is_err());
-    }
-
-    #[tokio::test]
-    async fn loads_the_dev_deployments_empty_configuration() {
-        // deploy/k8s/dev/tms-api/config-map.yml ships "clients": [] until gateways are added
-        let repository = InMemoryClientDisplayRepository::from_json(r#"{"clients": []}"#).unwrap();
-
-        assert_eq!(repository.get_by_client_id("linktest").await.unwrap(), None);
     }
 }

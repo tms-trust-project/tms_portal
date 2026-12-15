@@ -6,17 +6,11 @@ use utoipa::ToSchema;
 
 #[derive(Debug, Hash, Serialize, ToSchema, Clone, PartialEq, Eq)]
 pub struct Client {
-    /// The client's client_id, the id the other /clients routes take.
     pub id: String,
     pub name: String,
-    /// From the clients configuration file; null when it has no entry for the client.
-    pub description: Option<String>,
-    /// The gateway's web address, from the clients configuration file; null when it has no
-    /// entry for the client.
+    /// The gateway's uri, from the clients config file.
     pub uri: Option<String>,
-    /// The resource provider the client is registered for (clients.rp_id); null when it
-    /// isn't registered for one.  The portal offers a client for delegation only on the
-    /// card of the provider it's registered for.
+    /// The resource provider the client is registered for.
     pub rp_id: Option<String>,
     pub enabled: bool,
     pub created: String,
@@ -28,7 +22,6 @@ impl From<obj_model::client::Client> for Client {
         Client {
             id: value.client_id,
             name: value.name,
-            description: None,
             uri: None,
             rp_id: value.rp_id,
             enabled: value.enabled,
@@ -40,11 +33,8 @@ impl From<obj_model::client::Client> for Client {
 
 impl From<ClientListing> for Client {
     fn from(value: ClientListing) -> Self {
-        let (description, uri) = match value.display {
-            Some(display) => (display.description, display.uri),
-            None => (None, None),
-        };
-        Client { description, uri, ..Client::from(value.client) }
+        let uri = value.display.and_then(|display| display.uri);
+        Client { uri, ..Client::from(value.client) }
     }
 }
 
@@ -109,7 +99,6 @@ mod tests {
                 .build(),
             display: Some(ClientDisplay {
                 client_id: "gateway".into(),
-                description: Some("A gateway".into()),
                 uri: Some("https://gateway.example.org/".into()),
             }),
         };

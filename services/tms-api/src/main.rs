@@ -80,8 +80,7 @@ async fn main() -> anyhow::Result<()> {
         Arc::new(resource_provider_login_repo),
     );
 
-    // optional: the description and uri the client picker shows for each client.  Without
-    // it /clients lists every client with a null description and uri.
+    // optional: each client's gateway uri for /clients
     let clients_config_file = std::env::var("TMS_PORTAL_CLIENTS_CONFIG_FILE").ok();
     let client_display_repo = match &clients_config_file {
         Some(file) => InMemoryClientDisplayRepository::new(file)?,
@@ -130,8 +129,7 @@ async fn main() -> anyhow::Result<()> {
     init_logging(&state.config.runtime_config).await;
     if clients_config_file.is_none() {
         warn!(
-            "TMS_PORTAL_CLIENTS_CONFIG_FILE isn't set: /clients lists every client without a \
-             description or uri, so the client picker has no clients to offer"
+            "TMS_PORTAL_CLIENTS_CONFIG_FILE isn't set: /clients lists every client without a uri"
         );
     }
     if state.config.runtime_config.login_redirect_uri.is_none() {

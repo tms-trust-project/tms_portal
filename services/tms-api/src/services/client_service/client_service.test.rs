@@ -85,11 +85,7 @@ async fn lists_clients_with_their_display_settings() {
         .with_client_id("unconfigured-client".into())
         .build();
     let displays = InMemoryClientDisplayRepository::from_json(
-        r#"{"clients": [{
-            "client_id": "configured-client",
-            "description": "A gateway",
-            "uri": "https://gateway.example.org/"
-        }]}"#,
+        r#"{"clients": [{"client_id": "configured-client", "uri": "https://gateway.example.org/"}]}"#,
     )
     .unwrap();
     let service = ClientService::new(
@@ -107,7 +103,6 @@ async fn lists_clients_with_their_display_settings() {
         .display
         .as_ref()
         .expect("the first client is configured");
-    assert_eq!(display.description.as_deref(), Some("A gateway"));
     assert_eq!(display.uri.as_deref(), Some("https://gateway.example.org/"));
     assert!(clients[1].display.is_none());
 }

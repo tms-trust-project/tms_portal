@@ -81,7 +81,6 @@ describe("DelegationCard Open Linked Gateway", () => {
             {
               id: testDelegation.client_id,
               name: "Link Test",
-              description: null,
               uri,
               rp_id: "tacc",
               enabled: true,
@@ -180,7 +179,6 @@ describe("DelegationCard Open Linked Gateway", () => {
             {
               id: testDelegation.client_id,
               name: "Link Test",
-              description: null,
               uri,
               rp_id: "tacc",
               enabled: true,
@@ -212,7 +210,6 @@ describe("DelegationCard Open Linked Gateway", () => {
             {
               id: testDelegation.client_id,
               name: "Link Test",
-              description: null,
               uri: "http://localhost:8000",
               rp_id: "tacc",
               enabled: true,

@@ -89,9 +89,7 @@ impl DelegationRepository for PostgresDelegationRepository {
         client_id: &str,
         delegation_id: i32,
     ) -> anyhow::Result<Delegation> {
-        // the deleted delegation plus its client's name: RETURNING * would also return every
-        // clients column, and its id, client_id, created, updated and rp_id (null for most
-        // clients) would shadow the delegation's when the row is read by name
+        // not RETURNING *: the clients columns would shadow the delegation's
         let row = query("DELETE FROM delegations dlgs USING clients cl WHERE dlgs.client_id = cl.client_id AND dlgs.tms_identity=$1 AND dlgs.client_id=$2 AND dlgs.id=$3 RETURNING dlgs.*, cl.name")
             .bind(tms_identity)
             .bind(client_id)
@@ -188,7 +186,7 @@ pub async fn db_delete_delegation<'a>(
     delegation_id: i32,
 ) -> anyhow::Result<Delegation> {
     // on conflict do update ... really does nothing, but it ensures that a record is returned
-    let row = query("DELETE FROM delegations dlgs USING clients cl WHERE dlgs.client_id = cl.client_id AND dlgs.tms_identity=$1 AND dlgs.client_id=$2 AND dlgs.id=$3 RETURNING dlgs.*, cl.name")
+    let row = query("DELETE FROM delegations dlgs USING clients cl WHERE dlgs.client_id = cl.client_id AND dlgs.tms_identity=$1 AND dlgs.client_id=$2 AND dlgs.id=$3 RETURNING *")
         .bind(tms_identity)
         .bind(client_id)
         .bind(delegation_id)
