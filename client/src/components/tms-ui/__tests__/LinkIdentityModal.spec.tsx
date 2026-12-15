@@ -127,24 +127,18 @@ describe("link identity modal", () => {
     expect(await screen.findByRole("dialog")).toBeInTheDocument()
   })
 
-  test("a user who came straight to the portal can link without a client", async () => {
+  test("a user who came straight to the portal isn't offered linking without a client", async () => {
     const user = userEvent.setup()
     window.history.replaceState({}, "", "/")
     renderWithQueryClient(<LinkIdentityModal />)
 
     await user.click(screen.getByRole("button", { name: /Add Provider/i }))
-    await user.click(
-      await screen.findByRole("menuitem", { name: "Link without a client" })
-    )
-    const refresh = await screen.findByRole("button", { name: /refresh/i })
-    const state = linkState(refresh)
-    expect(state).toMatchObject({ result: "success", providerId: "tacc" })
-    expect(state.clientName).toBeUndefined()
-    expect(state.returnUri).toBeUndefined()
-    expect(screen.queryByText(/For client/)).not.toBeInTheDocument()
+    await screen.findByRole("menuitem", { name: /Link Test/ })
+
     expect(
-      screen.queryByRole("button", { name: "Return to Science Gateway" })
+      screen.queryByRole("menuitem", { name: /without a client/i })
     ).not.toBeInTheDocument()
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
   })
 
   test("Add Provider lists the enabled clients but the portal's own, for a direct login", async () => {
@@ -175,11 +169,7 @@ describe("link identity modal", () => {
 
     expect(
       (await screen.findAllByRole("menuitem")).map((item) => item.textContent)
-    ).toEqual([
-      "Link Test (http://localhost:8000)",
-      "No Uri Gateway",
-      "Link without a client",
-    ])
+    ).toEqual(["Link Test (http://localhost:8000)", "No Uri Gateway"])
   })
 
   test("picking a client opens the dialog for it and carries it through the link", async () => {
@@ -244,7 +234,7 @@ describe("link identity modal", () => {
       "The clients couldn't be loaded",
     ],
   ])(
-    "still offers linking without a client when %s",
+    "says why and offers nothing to link when %s",
     async (_, response, message) => {
       const user = userEvent.setup()
       server.use(http.get("/clients", () => response))
@@ -253,11 +243,11 @@ describe("link identity modal", () => {
 
       await user.click(screen.getByRole("button", { name: /Add Provider/i }))
 
-      expect(await screen.findByText(message)).toBeInTheDocument()
-      await user.click(
-        screen.getByRole("menuitem", { name: "Link without a client" })
-      )
-      expect(await screen.findByRole("dialog")).toBeInTheDocument()
+      const item = await screen.findByRole("menuitem", { name: message })
+      expect(item).toHaveAttribute("aria-disabled", "true")
+      expect(screen.getAllByRole("menuitem")).toHaveLength(1)
+      await user.click(item)
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     }
   )
 

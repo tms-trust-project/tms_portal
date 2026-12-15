@@ -24,7 +24,6 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Separator } from "@/components/ui/separator"
@@ -47,7 +46,7 @@ export function LinkIdentityModal() {
 
   const { returnUri, clientName, hasLinkSuccess } = useClientState()
   // a user who came straight to the portal (no client in the url) picks the client to
-  // link for from Add Provider's menu; null is "link without a client"
+  // link for from Add Provider's menu (a link always has a client to delegate to)
   const [pickedClient, setPickedClient] = useState<TClient | null>(null)
   const cameWithClient = !!clientName
   // the client the links are for: the url's, else the one picked from the menu.  It
@@ -79,7 +78,7 @@ export function LinkIdentityModal() {
     !!returnUri && !hasLinkSuccess
   )
 
-  const openFor = (client: TClient | null) => {
+  const openFor = (client: TClient) => {
     setPickedClient(client)
     setOpenState(true)
   }
@@ -160,14 +159,10 @@ export function LinkIdentityModal() {
 
 /*
 Add Provider for a user who came straight to the portal: the enabled clients from
-/clients (but the portal's own) to link for, so the delegation can follow the link, or
-no client at all, as before.
+/clients (but the portal's own) to link for, so the delegation can follow the link.
+There's no linking without a client: with none to pick, the menu says why.
  */
-function AddProviderMenu({
-  onPick,
-}: {
-  onPick: (client: TClient | null) => void
-}) {
+function AddProviderMenu({ onPick }: { onPick: (client: TClient) => void }) {
   const { data: clients, isPending, isError } = useListClients()
   const linkableClients = clients?.filter(isLinkableClient) ?? []
 
@@ -205,10 +200,6 @@ function AddProviderMenu({
             </DropdownMenuItem>
           ))}
         </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => onPick(null)}>
-          Link without a client
-        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )
