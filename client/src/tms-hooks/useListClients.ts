@@ -2,26 +2,28 @@ import { useQuery } from "@tanstack/react-query"
 import { httpClient } from "./httpClient"
 import { parseReturnUri } from "./useClientState"
 
-// GET /clients; rp_id is the resource provider the client is registered for
+// GET /clients
 export type TClient = {
   id: string // the client's client_id
   name: string
-  rp_id: string | null
   enabled: boolean
   created: string
   updated: string
 }
 
 // GET /clients/{client_id}
-export type TClientDetails = Omit<TClient, "rp_id"> & {
+export type TClientDetails = TClient & {
   allowed_redirects: string[]
 }
 
-// the enabled clients registered for a provider
-export const clientsForProvider = (
-  clients: TClient[] | undefined,
-  rpId: string
-) => (clients ?? []).filter((client) => client.enabled && client.rp_id === rpId)
+// the portal's own client (the server's CLIENT_ID_TMS)
+export const TMS_CLIENT_ID = "tms"
+
+// the clients a provider link can be delegated to: every enabled client but the portal's own
+export const delegatableClients = (clients: TClient[] | undefined) =>
+  (clients ?? []).filter(
+    (client) => client.enabled && client.id !== TMS_CLIENT_ID
+  )
 
 // a client's gateway: the origin of its first http(s) allowed redirect
 export function gatewayUriFromRedirects(redirects: string[] | undefined) {
