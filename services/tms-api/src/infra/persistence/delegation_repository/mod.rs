@@ -89,15 +89,21 @@ impl DelegationRepository for PostgresDelegationRepository {
         client_id: &str,
         delegation_id: i32,
     ) -> anyhow::Result<()> {
-        query("DELETE FROM delegations WHERE tms_identity = $1 AND client_id = $2 AND id = $3")
-            .bind(tms_identity)
-            .bind(client_id)
-            .bind(delegation_id)
-            .fetch_one(&self.db_pool)
-            .await.map_err(|error| match error {
-                sqlx::Error::RowNotFound => NotFound(format!("Deletgation id {} not found for client/identity", delegation_id)).into(),
-                _ => anyhow::anyhow!(error),
-            })?;
+        let result =
+            query("DELETE FROM delegations WHERE tms_identity = $1 AND client_id = $2 AND id = $3")
+                .bind(tms_identity)
+                .bind(client_id)
+                .bind(delegation_id)
+                .execute(&self.db_pool)
+                .await?;
+
+        // if result.rows_affected() == 0 {
+        //     return Err(NotFound(format!(
+        //         "Delegation id {} not found for client/identity",
+        //         delegation_id
+        //     ))
+        //     .into());
+        // }
 
         Ok(())
     }
