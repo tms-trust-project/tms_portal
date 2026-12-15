@@ -26,5 +26,5 @@ pub trait DelegationRepository: Send + Sync {
         tms_identity: &str,
         client_id: &str,
         delegation_id: i32,
-    ) -> anyhow::Result<Delegation>;
+    ) -> anyhow::Result<()>;
 }

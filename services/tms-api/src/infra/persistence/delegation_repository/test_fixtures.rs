@@ -109,7 +109,7 @@ impl DelegationRepository for MockDelegationRepo {
         tms_identity: &str,
         client_id: &str,
         delegation_id: i32,
-    ) -> anyhow::Result<Delegation> {
+    ) -> anyhow::Result<()> {
         if let Some(error) = self.configured_error() {
             return Err(error);
         }
@@ -124,6 +124,10 @@ impl DelegationRepository for MockDelegationRepo {
             })
             .ok_or_else(|| anyhow::Error::msg("Delegation not found"))?;
 
-        Ok(delegations.remove(index))
+        let deleted_delegation = delegations.remove(index);
+
+        assert_eq!(deleted_delegation.id, delegation_id);
+
+        Ok(())
     }
 }

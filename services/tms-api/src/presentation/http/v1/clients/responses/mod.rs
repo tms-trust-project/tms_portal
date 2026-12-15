@@ -7,8 +7,6 @@ use utoipa::ToSchema;
 pub struct Client {
     pub id: String,
     pub name: String,
-    /// The resource provider the client is registered for.
-    pub rp_id: Option<String>,
     pub enabled: bool,
     pub created: String,
     pub updated: String,
@@ -19,7 +17,6 @@ impl From<obj_model::client::Client> for Client {
         Client {
             id: value.client_id,
             name: value.name,
-            rp_id: value.rp_id,
             enabled: value.enabled,
             created: value.created.to_rfc3339(),
             updated: value.updated.to_rfc3339(),
@@ -75,13 +72,5 @@ impl From<obj_model::allowed_redirect::AllowedRedirect> for AllowedRedirect {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use crate::obj_model::client::test_fixtures::ClientBuilder;
-
-    #[test]
-    fn a_client_carries_its_rp_id() {
-        let client = Client::from(ClientBuilder::new().with_rp_id("tacc".into()).build());
-        assert_eq!(client.rp_id.as_deref(), Some("tacc"));
-        assert_eq!(Client::from(ClientBuilder::new().build()).rp_id, None);
-    }
+    
 }

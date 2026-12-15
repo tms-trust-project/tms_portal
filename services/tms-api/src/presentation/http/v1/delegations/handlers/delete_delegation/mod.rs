@@ -16,9 +16,8 @@ use tms_lib::http::requests::TmsErrorResponse;
     params(DeleteDelegationPathParams),
     responses(
         (
-            status = 200,
+            status = 204,
             description = "Delegation created",
-            body = Vec<Delegation>
         ),
         (
             status = 401,
@@ -37,13 +36,13 @@ pub async fn delete_delegation(
     State(app_state): State<AppState>,
     Path(params): Path<DeleteDelegationPathParams>,
     JwtValidator(security_context): JwtValidator,
-) -> anyhow::Result<TmsResponse<Delegation>, AppError> {
-    let delegation = app_state
+) -> anyhow::Result<TmsResponse<()>, AppError> {
+    app_state
         .delegation_service
         .delete_delegation(&security_context, &params.client_name, params.delegation_id)
         .await?;
 
     Ok(TmsResponse::builder(StatusCode::OK)
-        .entity(delegation.into())
+        .entity(())
         .build())
 }

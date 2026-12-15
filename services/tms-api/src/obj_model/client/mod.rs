@@ -12,5 +12,4 @@ pub struct Client {
     pub enabled: bool,
     pub created: DateTime<Utc>,
     pub updated: DateTime<Utc>,
-    pub rp_id: Option<String>,
 }

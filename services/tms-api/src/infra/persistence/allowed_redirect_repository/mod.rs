@@ -31,7 +31,7 @@ impl From<&PgRow> for AllowedRedirect {
 impl AllowedRedirectRepository for PostgresAllowedRedirectRepository {
     async fn list_by_client_id(&self, client_id: &str) -> anyhow::Result<Vec<AllowedRedirect>> {
         let rows = query(
-            "SELECT uri, client_id, created, updated FROM allowed_redirects WHERE client_id = $1 ORDER BY created, uri",
+            "SELECT uri, client_id, created, updated FROM allowed_redirects WHERE client_id = $1",
         )
         .bind(client_id)
         .fetch_all(&self.db_pool)

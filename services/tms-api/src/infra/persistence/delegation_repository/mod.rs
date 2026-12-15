@@ -88,9 +88,8 @@ impl DelegationRepository for PostgresDelegationRepository {
         tms_identity: &str,
         client_id: &str,
         delegation_id: i32,
-    ) -> anyhow::Result<Delegation> {
-        // not RETURNING *: the clients columns would shadow the delegation's
-        let row = query("DELETE FROM delegations dlgs USING clients cl WHERE dlgs.client_id = cl.client_id AND dlgs.tms_identity=$1 AND dlgs.client_id=$2 AND dlgs.id=$3 RETURNING dlgs.*, cl.name")
+    ) -> anyhow::Result<()> {
+        query("DELETE FROM delegations WHERE tms_identity = $1 AND client_id = $2 AND id = $3")
             .bind(tms_identity)
             .bind(client_id)
             .bind(delegation_id)
@@ -100,7 +99,7 @@ impl DelegationRepository for PostgresDelegationRepository {
                 _ => anyhow::anyhow!(error),
             })?;
 
-        Ok(Delegation::from(&row))
+        Ok(())
     }
 }
 

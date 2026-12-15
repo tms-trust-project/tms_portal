@@ -196,14 +196,8 @@ paths:
         schema:
           type: string
       responses:
-        '200':
+        '204':
           description: Delegation created
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Delegation'
         '401':
           description: Unauthorized
           content:
@@ -957,11 +951,6 @@ components:
           type: string
         name:
           type: string
-        rp_id:
-          type:
-          - string
-          - 'null'
-          description: The resource provider the client is registered for.
         updated:
           type: string
     ClientDetails:
