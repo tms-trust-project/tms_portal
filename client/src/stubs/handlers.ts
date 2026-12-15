@@ -115,17 +115,14 @@ const clientsStub = {
       id: "linktest",
       rp_id: "tacc",
       name: "Link Test",
-      uri: "http://localhost:8000",
       enabled: true,
       created: "2026-11-01T00:00:00+00:00",
       updated: "2026-11-01T00:00:00+00:00",
     },
     {
-      // not in the server's clients configuration file
       id: "tms",
       rp_id: null,
       name: "Tms Service",
-      uri: null,
       enabled: true,
       created: "2026-11-01T00:00:00+00:00",
       updated: "2026-11-01T00:00:00+00:00",
@@ -134,12 +131,17 @@ const clientsStub = {
       id: "retired",
       rp_id: "tacc",
       name: "Retired Gateway",
-      uri: "http://localhost:8001",
       enabled: false,
       created: "2026-11-01T00:00:00+00:00",
       updated: "2026-11-01T00:00:00+00:00",
     },
   ],
+}
+
+// GET /clients/{client_id}'s allowed_redirects, by client_id
+const clientRedirectsStub: Record<string, string[]> = {
+  linktest: ["http://localhost:8000/oauth-callback", "http://localhost:8000"],
+  retired: ["http://localhost:8001/"],
 }
 
 export const handlers = [
@@ -198,5 +200,21 @@ export const handlers = [
   ),
   http.get("/clients", () => {
     return HttpResponse.json(clientsStub)
+  }),
+
+  http.get("/clients/:clientId", ({ params }) => {
+    const client = clientsStub.result.find(({ id }) => id === params.clientId)
+    if (!client) return HttpResponse.json({}, { status: 404 })
+    return HttpResponse.json({
+      status: "200 OK",
+      result: {
+        id: client.id,
+        name: client.name,
+        enabled: client.enabled,
+        created: client.created,
+        updated: client.updated,
+        allowed_redirects: clientRedirectsStub[client.id] ?? [],
+      },
+    })
   }),
 ]

@@ -71,34 +71,42 @@ describe("DelegationCard revocable", () => {
 describe("DelegationCard Open Linked Gateway", () => {
   afterEach(() => window.history.replaceState({}, "", "/"))
 
-  // the /clients entry for testDelegation's client
-  const serveClient = (uri: string | null) =>
+  // GET /clients/{client_id} for testDelegation's client
+  const serveRedirects = (allowed_redirects: string[]) => {
+    const asked = { count: 0 }
     server.use(
-      http.get("/clients", () =>
-        HttpResponse.json({
+      http.get("/clients/:clientId", ({ params }) => {
+        asked.count++
+        if (params.clientId !== testDelegation.client_id)
+          return HttpResponse.json({}, { status: 404 })
+        return HttpResponse.json({
           status: "200 OK",
-          result: [
-            {
-              id: testDelegation.client_id,
-              name: "Link Test",
-              uri,
-              rp_id: "tacc",
-              enabled: true,
-              created: "2026-11-01T00:00:00+00:00",
-              updated: "2026-11-01T00:00:00+00:00",
-            },
-          ],
+          result: {
+            id: testDelegation.client_id,
+            name: "Link Test",
+            enabled: true,
+            created: "2026-11-01T00:00:00+00:00",
+            updated: "2026-11-01T00:00:00+00:00",
+            allowed_redirects,
+          },
         })
-      )
+      })
     )
-  const back = () =>
+    return asked
+  }
+  const gateway = () =>
     screen.findByRole("button", { name: "Open Linked Gateway" })
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 50))
 
-  test("leads to the client's configured address, left of Revoke", async () => {
-    serveClient("http://localhost:8000")
+  test("leads to the origin of the client's first http(s) redirect, left of Revoke", async () => {
+    serveRedirects([
+      "myapp://callback",
+      "http://localhost:8000/oauth-callback",
+      "https://other.example/",
+    ])
     renderWithQueryClient(<DelegationCard delegation={testDelegation} />)
 
-    const button = await back()
+    const button = await gateway()
     expect(button).toHaveAttribute("href", "http://localhost:8000")
     expect(button.nextElementSibling).toBe(
       screen.getByRole("button", { name: /revoke/i })
@@ -106,7 +114,7 @@ describe("DelegationCard Open Linked Gateway", () => {
   })
 
   test("leads to the gateway's own return uri for the gateway's client", async () => {
-    serveClient("http://localhost:8000")
+    const asked = serveRedirects(["http://localhost:8000/"])
     const returnUri = "https://gateway.example/jobs/"
     window.history.replaceState(
       {},
@@ -115,11 +123,13 @@ describe("DelegationCard Open Linked Gateway", () => {
     )
     renderWithQueryClient(<DelegationCard delegation={testDelegation} />)
 
-    expect(await back()).toHaveAttribute("href", returnUri)
+    expect(await gateway()).toHaveAttribute("href", returnUri)
+    // no need to look the client up
+    expect(asked.count).toBe(0)
   })
 
   test("ignores the gateway's return uri for another client's delegation", async () => {
-    serveClient("http://localhost:8000")
+    serveRedirects(["http://localhost:8000/"])
     window.history.replaceState(
       {},
       "",
@@ -127,99 +137,58 @@ describe("DelegationCard Open Linked Gateway", () => {
     )
     renderWithQueryClient(<DelegationCard delegation={testDelegation} />)
 
-    expect(await back()).toHaveAttribute("href", "http://localhost:8000")
+    expect(await gateway()).toHaveAttribute("href", "http://localhost:8000")
   })
 
   test("is a green button reading Open Linked Gateway, with no icon", async () => {
-    serveClient("http://localhost:8000")
+    serveRedirects(["http://localhost:8000/"])
     renderWithQueryClient(<DelegationCard delegation={testDelegation} />)
 
-    const button = await back()
+    const button = await gateway()
     expect(button).toHaveTextContent(/^Open Linked Gateway$/)
     expect(button.querySelector("svg")).toBeNull()
     expect(button).toHaveClass("bg-green-600")
     expect(button).not.toHaveClass("bg-primary")
   })
 
-  test("says the client has no URI in its place, left of Revoke", async () => {
-    serveClient(null)
-    renderWithQueryClient(<DelegationCard delegation={testDelegation} />)
+  test.each([
+    ["has no allowed redirects", []],
+    ["has no http(s) redirect", ["myapp://callback", "javascript:alert(1)"]],
+  ])(
+    "says the client has no URI, left of Revoke, when it %s",
+    async (_, redirects) => {
+      serveRedirects(redirects)
+      renderWithQueryClient(<DelegationCard delegation={testDelegation} />)
 
-    const note = await screen.findByText("Client has no specified URI.")
-    expect(note).toHaveClass("italic")
-    expect(note.nextElementSibling).toBe(
-      screen.getByRole("button", { name: /revoke/i })
-    )
-  })
+      const note = await screen.findByText("Client has no specified URI.")
+      expect(note).toHaveClass("italic")
+      expect(note.nextElementSibling).toBe(
+        screen.getByRole("button", { name: /revoke/i })
+      )
+      expect(
+        screen.queryByRole("button", { name: "Open Linked Gateway" })
+      ).toBeNull()
+      expect(document.querySelector('a[href^="javascript:"]')).toBeNull()
+    }
+  )
 
-  test("says nothing about the URI while the clients load or if they fail", async () => {
+  test("says nothing about the URI while the client loads or if it fails", async () => {
     server.use(
-      http.get("/clients", () => HttpResponse.json({}, { status: 500 }))
+      http.get("/clients/:clientId", () =>
+        HttpResponse.json({}, { status: 500 })
+      )
     )
     renderWithQueryClient(<DelegationCard delegation={testDelegation} />)
 
-    await new Promise((resolve) => setTimeout(resolve, 100))
+    await settle()
     expect(screen.queryByText("Client has no specified URI.")).toBeNull()
     expect(
       screen.queryByRole("button", { name: "Open Linked Gateway" })
     ).toBeNull()
   })
 
-  test.each([
-    ["has no address", null],
-    ["has an address that isn't http(s)", "javascript:alert(1)"],
-  ])("isn't shown when the client %s", async (_, uri) => {
-    let asked = false
-    server.use(
-      http.get("/clients", () => {
-        asked = true
-        return HttpResponse.json({
-          status: "200 OK",
-          result: [
-            {
-              id: testDelegation.client_id,
-              name: "Link Test",
-              uri,
-              rp_id: "tacc",
-              enabled: true,
-              created: "2026-11-01T00:00:00+00:00",
-              updated: "2026-11-01T00:00:00+00:00",
-            },
-          ],
-        })
-      })
-    )
-    renderWithQueryClient(<DelegationCard delegation={testDelegation} />)
-
-    await vi.waitFor(() => expect(asked).toBe(true))
-    await new Promise((resolve) => setTimeout(resolve, 50))
-    expect(
-      screen.queryByRole("button", { name: "Open Linked Gateway" })
-    ).not.toBeInTheDocument()
-    expect(document.querySelector('a[href^="javascript:"]')).toBeNull()
-  })
-
   test("isn't shown when not returnable, as in the delegation dialog", async () => {
-    let asked = false
-    server.use(
-      http.get("/clients", () => {
-        asked = true
-        return HttpResponse.json({
-          status: "200 OK",
-          result: [
-            {
-              id: testDelegation.client_id,
-              name: "Link Test",
-              uri: "http://localhost:8000",
-              rp_id: "tacc",
-              enabled: true,
-              created: "2026-11-01T00:00:00+00:00",
-              updated: "2026-11-01T00:00:00+00:00",
-            },
-          ],
-        })
-      })
-    )
+    const asked = serveRedirects(["http://localhost:8000/"])
     renderWithQueryClient(
       <DelegationCard
         delegation={testDelegation}
@@ -228,22 +197,22 @@ describe("DelegationCard Open Linked Gateway", () => {
       />
     )
 
-    await vi.waitFor(() => expect(asked).toBe(true))
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await vi.waitFor(() => expect(asked.count).toBe(1))
+    await settle()
     expect(
       screen.queryByRole("button", { name: "Open Linked Gateway" })
-    ).not.toBeInTheDocument()
-    expect(screen.getByText("Link Test")).toBeInTheDocument()
+    ).toBeNull()
     expect(screen.queryByText("Client has no specified URI.")).toBeNull()
+    expect(screen.getByText("Link Test")).toBeInTheDocument()
   })
 
   test("is shown without Revoke when not revocable", async () => {
-    serveClient("http://localhost:8000")
+    serveRedirects(["http://localhost:8000/"])
     renderWithQueryClient(
       <DelegationCard delegation={testDelegation} revocable={false} />
     )
 
-    expect(await back()).toBeInTheDocument()
+    expect(await gateway()).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /revoke/i })).toBeNull()
   })
 })

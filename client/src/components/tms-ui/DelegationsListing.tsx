@@ -21,27 +21,33 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "../ui/alert"
 import { CircleAlert, InfoIcon, Unplug, X } from "lucide-react"
-import { useListClients } from "@/tms-hooks/useListClients"
-import { parseReturnUri } from "@/tms-hooks/useClientState"
+import {
+  gatewayUriFromRedirects,
+  useClientDetails,
+} from "@/tms-hooks/useListClients"
 import { Button } from "../ui/button"
 import { Spinner } from "../ui/spinner"
 
 /*
-The address of a delegation's client gateway: for the client the gateway sent the user
-from, the client_return_uri it passed; for any other, the client's configured uri from
-/clients.  Only an absolute http(s) address counts.  "unknown" while /clients loads or if
-it fails, so the card doesn't claim the client has none.
+A delegation's client gateway: the gateway's own client_return_uri for the client it sent
+the user from, else the origin of the client's first http(s) allowed redirect.  "unknown"
+until the client's details load (or if they fail).
  */
 function useClientGatewayUri(
   delegation: Delegation
 ): string | "none" | "unknown" {
   const { returnUri: gatewayReturnUri, clientName } = useClientState()
-  const { data: clients, isSuccess } = useListClients()
-  if (gatewayReturnUri && clientName === delegation.client_name)
-    return gatewayReturnUri
+  const fromGateway =
+    gatewayReturnUri && clientName === delegation.client_name
+      ? gatewayReturnUri
+      : undefined
+  const { data: details, isSuccess } = useClientDetails(
+    delegation.client_id,
+    !fromGateway
+  )
+  if (fromGateway) return fromGateway
   if (!isSuccess) return "unknown"
-  const client = clients?.find(({ id }) => id === delegation.client_id)
-  return parseReturnUri(client?.uri) ?? "none"
+  return gatewayUriFromRedirects(details?.allowed_redirects) ?? "none"
 }
 
 // revocable: false leaves out Revoke and returnable: false leaves out Open Linked Client

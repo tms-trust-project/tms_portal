@@ -964,11 +964,6 @@ components:
           description: The resource provider the client is registered for.
         updated:
           type: string
-        uri:
-          type:
-          - string
-          - 'null'
-          description: The gateway's uri, from the clients config file.
     ClientDetails:
       type: object
       required:

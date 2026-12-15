@@ -127,9 +127,6 @@ function SelectClientMenu({ provider }: { provider: ProviderLink }) {
                 onClick={() => setPicked(client)}
               >
                 {client.name}
-                {client.uri && (
-                  <span className="text-muted-foreground"> ({client.uri})</span>
-                )}
               </DropdownMenuItem>
             ))}
           </DropdownMenuGroup>
@@ -140,7 +137,6 @@ function SelectClientMenu({ provider }: { provider: ProviderLink }) {
           key={picked.id}
           target={{
             clientName: picked.name,
-            returnUri: picked.uri ?? undefined,
             providerId: provider.rp_id,
             providerName: provider.resource_provider_name,
             rpAccount: provider.rp_account,

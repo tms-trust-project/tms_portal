@@ -105,14 +105,3 @@ data:
         }
       ]
     }
-  # each client's gateway uri, by client_id; local-tapisauth stands for the vars file's
-  # TAPIS_AUTH_CLIENT_ID
-  clients.json: |
-    {
-      "clients": [
-        {
-          "client_id": "local-tapisauth",
-          "uri": "http://localhost:8000"
-        }
-      ]
-    }

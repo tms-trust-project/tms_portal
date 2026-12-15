@@ -8,7 +8,6 @@ use tms_api::config::init_logging;
 use tms_api::infra::auth::authorization_code_gateway::ReqwestAuthorizationCodeExchangeGateway;
 use tms_api::infra::persistence::{
     allowed_redirect_repository::PostgresAllowedRedirectRepository,
-    client_display_repository::InMemoryClientDisplayRepository,
     client_repository::PostgresClientRepository,
     delegation_repository::PostgresDelegationRepository,
     identity_provider_repository::PostgresIdentityProviderRepository,
@@ -80,17 +79,7 @@ async fn main() -> anyhow::Result<()> {
         Arc::new(resource_provider_login_repo),
     );
 
-    // optional: each client's gateway uri for /clients
-    let clients_config_file = std::env::var("TMS_PORTAL_CLIENTS_CONFIG_FILE").ok();
-    let client_display_repo = match &clients_config_file {
-        Some(file) => InMemoryClientDisplayRepository::new(file)?,
-        None => InMemoryClientDisplayRepository::empty(),
-    };
-    let client_service = ClientService::new(
-        client_repo,
-        Arc::new(allowed_redirect_repo),
-        Arc::new(client_display_repo),
-    );
+    let client_service = ClientService::new(client_repo, Arc::new(allowed_redirect_repo));
 
     // the approved institutions users log in through
     let institutions_config_file = std::env::var("TMS_PORTAL_INSTITUTIONS_CONFIG_FILE").context(
@@ -127,11 +116,6 @@ async fn main() -> anyhow::Result<()> {
     };
 
     init_logging(&state.config.runtime_config).await;
-    if clients_config_file.is_none() {
-        warn!(
-            "TMS_PORTAL_CLIENTS_CONFIG_FILE isn't set: /clients lists every client without a uri"
-        );
-    }
     if state.config.runtime_config.login_redirect_uri.is_none() {
         warn!(
             "REDIRECT_URI isn't set: portal logins work only from a web client built with \

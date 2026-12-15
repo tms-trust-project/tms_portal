@@ -94,11 +94,9 @@ function client(fields: {
   id: string
   name: string
   rp_id: string | null
-  uri?: string | null
   enabled?: boolean
 }) {
   return {
-    uri: null,
     enabled: true,
     created: "2026-11-01T00:00:00+00:00",
     updated: "2026-11-01T00:00:00+00:00",
@@ -119,12 +117,7 @@ describe("ProviderCard Select Client", () => {
   test("lists the enabled clients registered for the card's provider", async () => {
     const user = userEvent.setup()
     serveClients([
-      client({
-        id: "linktest",
-        name: "Link Test",
-        rp_id: "tacc",
-        uri: "http://localhost:8000",
-      }),
+      client({ id: "linktest", name: "Link Test", rp_id: "tacc" }),
       client({ id: "nouri", name: "No Uri Gateway", rp_id: "tacc" }),
       client({
         id: "elsewhere",
@@ -140,7 +133,7 @@ describe("ProviderCard Select Client", () => {
 
     expect(
       (await screen.findAllByRole("menuitem")).map((item) => item.textContent)
-    ).toEqual(["Link Test (http://localhost:8000)", "No Uri Gateway"])
+    ).toEqual(["Link Test", "No Uri Gateway"])
   })
 
   test("picking a client opens the delegation for it and this card's account", async () => {
@@ -169,9 +162,7 @@ describe("ProviderCard Select Client", () => {
     await user.click(await screen.findByRole("menuitem", { name: /Link Test/ }))
 
     expect(await screen.findByText("Delegate Access")).toBeInTheDocument()
-    expect(
-      screen.getByText(/jarosenb@tacc at Link Test \(http:\/\/localhost:8000\)/)
-    ).toBeInTheDocument()
+    expect(screen.getByText(/jarosenb@tacc at Link Test\./)).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: /Confirm Delegation/ }))
 
     expect(await screen.findByText("Delegation successful")).toBeInTheDocument()
@@ -193,7 +184,7 @@ describe("ProviderCard Select Client", () => {
     expect(window.location.search).toBe("")
   })
 
-  test("a client without a uri is delegated without a return button", async () => {
+  test("a client without allowed redirects is delegated without a gateway button", async () => {
     const user = userEvent.setup()
     serveClients([
       client({ id: "nouri", name: "No Uri Gateway", rp_id: "tacc" }),

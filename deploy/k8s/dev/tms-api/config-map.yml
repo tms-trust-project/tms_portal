@@ -105,8 +105,3 @@ data:
         }
       ]
     }
-  # each client's gateway uri, by client_id (see deploy/clients.sample.json)
-  clients.json: |
-    {
-      "clients": []
-    }
