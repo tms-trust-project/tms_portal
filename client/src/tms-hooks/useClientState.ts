@@ -1,6 +1,6 @@
 import { readLinkState } from "@/lib/linkState"
 
-// The return uri ends up in "Return to Science Gateway" links and in new URL() calls, so
+// The return uri ends up in "Open Linked Client Gateway" links and in new URL() calls, so
 // only an absolute http(s) url is kept: a malformed one would throw, and a javascript: one
 // would run when clicked.
 export function parseReturnUri(

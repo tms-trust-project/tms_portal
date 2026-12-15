@@ -68,7 +68,7 @@ describe("DelegationCard revocable", () => {
   })
 })
 
-describe("DelegationCard Return to Science Gateway", () => {
+describe("DelegationCard Open Linked Client Gateway", () => {
   afterEach(() => window.history.replaceState({}, "", "/"))
 
   // the /clients entry for testDelegation's client
@@ -93,7 +93,7 @@ describe("DelegationCard Return to Science Gateway", () => {
       )
     )
   const back = () =>
-    screen.findByRole("button", { name: "Return to Science Gateway" })
+    screen.findByRole("button", { name: "Open Linked Client Gateway" })
 
   test("leads to the client's configured address, left of Revoke", async () => {
     serveClient("http://localhost:8000")
@@ -131,6 +131,40 @@ describe("DelegationCard Return to Science Gateway", () => {
     expect(await back()).toHaveAttribute("href", "http://localhost:8000")
   })
 
+  test("is a primary button reading Open Linked Client Gateway, with no icon", async () => {
+    serveClient("http://localhost:8000")
+    renderWithQueryClient(<DelegationCard delegation={testDelegation} />)
+
+    const button = await back()
+    expect(button).toHaveTextContent(/^Open Linked Client Gateway$/)
+    expect(button.querySelector("svg")).toBeNull()
+    expect(button).toHaveClass("bg-primary")
+  })
+
+  test("says the client has no URI in its place, left of Revoke", async () => {
+    serveClient(null)
+    renderWithQueryClient(<DelegationCard delegation={testDelegation} />)
+
+    const note = await screen.findByText("Client has no specified URI.")
+    expect(note).toHaveClass("italic")
+    expect(note.nextElementSibling).toBe(
+      screen.getByRole("button", { name: /revoke/i })
+    )
+  })
+
+  test("says nothing about the URI while the clients load or if they fail", async () => {
+    server.use(
+      http.get("/clients", () => HttpResponse.json({}, { status: 500 }))
+    )
+    renderWithQueryClient(<DelegationCard delegation={testDelegation} />)
+
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(screen.queryByText("Client has no specified URI.")).toBeNull()
+    expect(
+      screen.queryByRole("button", { name: "Open Linked Client Gateway" })
+    ).toBeNull()
+  })
+
   test.each([
     ["has no address", null],
     ["has an address that isn't http(s)", "javascript:alert(1)"],
@@ -161,7 +195,7 @@ describe("DelegationCard Return to Science Gateway", () => {
     await vi.waitFor(() => expect(asked).toBe(true))
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(
-      screen.queryByRole("button", { name: "Return to Science Gateway" })
+      screen.queryByRole("button", { name: "Open Linked Client Gateway" })
     ).not.toBeInTheDocument()
     expect(document.querySelector('a[href^="javascript:"]')).toBeNull()
   })
@@ -199,9 +233,10 @@ describe("DelegationCard Return to Science Gateway", () => {
     await vi.waitFor(() => expect(asked).toBe(true))
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(
-      screen.queryByRole("button", { name: "Return to Science Gateway" })
+      screen.queryByRole("button", { name: "Open Linked Client Gateway" })
     ).not.toBeInTheDocument()
     expect(screen.getByText("Link Test")).toBeInTheDocument()
+    expect(screen.queryByText("Client has no specified URI.")).toBeNull()
   })
 
   test("is shown without Revoke when not revocable", async () => {

@@ -89,7 +89,7 @@ export function LinkSuccessAlert({
     if (isSuccess && !target) clearLinkState({ returnUri, clientName })
   }, [isSuccess, returnUri, clientName, target])
   // the delegation needs the client and the account; the return uri only names the
-  // gateway in the text (the way back is the page's Return to Science Gateway button)
+  // gateway in the text (the way back is the page's Open Linked Client Gateway button)
   if (!mostRecentProvider || !clientName) return null
 
   // useClientState only returns an absolute http(s) returnUri, so this can't throw

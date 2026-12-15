@@ -20,28 +20,32 @@ import {
 
 import { Badge } from "@/components/ui/badge"
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "../ui/alert"
-import { ArrowLeft, CircleAlert, InfoIcon, Unplug, X } from "lucide-react"
+import { CircleAlert, InfoIcon, Unplug, X } from "lucide-react"
 import { useListClients } from "@/tms-hooks/useListClients"
 import { parseReturnUri } from "@/tms-hooks/useClientState"
 import { Button } from "../ui/button"
 import { Spinner } from "../ui/spinner"
 
 /*
-The way back to a delegation's client: for the client the gateway sent the user from, the
-client_return_uri it passed; for any other, the client's configured uri from /clients.
-Only an absolute http(s) address; none, no button.
+The address of a delegation's client gateway: for the client the gateway sent the user
+from, the client_return_uri it passed; for any other, the client's configured uri from
+/clients.  Only an absolute http(s) address counts.  "unknown" while /clients loads or if
+it fails, so the card doesn't claim the client has none.
  */
-function useClientReturnUri(delegation: Delegation) {
+function useClientGatewayUri(
+  delegation: Delegation
+): string | "none" | "unknown" {
   const { returnUri: gatewayReturnUri, clientName } = useClientState()
-  const { data: clients } = useListClients()
+  const { data: clients, isSuccess } = useListClients()
   if (gatewayReturnUri && clientName === delegation.client_name)
     return gatewayReturnUri
+  if (!isSuccess) return "unknown"
   const client = clients?.find(({ id }) => id === delegation.client_id)
-  return parseReturnUri(client?.uri)
+  return parseReturnUri(client?.uri) ?? "none"
 }
 
-// revocable: false leaves out Revoke and returnable: false leaves out Return to Science
-// Gateway, both for the delegation dialog, which only confirms the delegation; both are on
+// revocable: false leaves out Revoke and returnable: false leaves out Open Linked Client
+// Gateway (or its "no URI" note), both for the delegation dialog, which only confirms the delegation; both are on
 // the provider's card
 export function DelegationCard({
   delegation,
@@ -66,8 +70,8 @@ export function DelegationCard({
     id: delegation.id,
     rpId: delegation.rp_id,
   })
-  const clientReturnUri = useClientReturnUri(delegation)
-  const returnUri = returnable ? clientReturnUri : undefined
+  const gatewayUri = useClientGatewayUri(delegation)
+  const showGateway = returnable && gatewayUri !== "unknown"
 
   return (
     <Card className="w-full">
@@ -79,19 +83,21 @@ export function DelegationCard({
           </Badge>
         </div>
 
-        {(revocable || returnUri) && (
+        {(revocable || showGateway) && (
           <CardAction className="flex items-center gap-2">
-            {returnUri && (
-              <Button
-                size="sm"
-                nativeButton={false}
-                render={
-                  <a href={returnUri}>
-                    <ArrowLeft /> Return to Science Gateway
-                  </a>
-                }
-              />
-            )}
+            {showGateway &&
+              (gatewayUri === "none" ? (
+                <p className="text-xs text-muted-foreground italic">
+                  Client has no specified URI.
+                </p>
+              ) : (
+                <Button
+                  variant="default"
+                  size="sm"
+                  nativeButton={false}
+                  render={<a href={gatewayUri}>Open Linked Client Gateway</a>}
+                />
+              ))}
             {revocable && (
               <Button
                 variant="destructive"
