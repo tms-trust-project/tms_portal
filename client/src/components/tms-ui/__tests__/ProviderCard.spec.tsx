@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event"
 import { http, HttpResponse } from "msw"
 import { delegations } from "@/stubs/collections"
 import { server } from "@/stubs/server"
-import { setPickedReturnUri, usePickedReturnUri } from "@/lib/pickedClient"
 import { ProviderCard } from "../ProviderCard"
 import { renderWithQueryClient } from "./renderWithQueryClient"
 
@@ -116,10 +115,7 @@ function serveClients(result: ReturnType<typeof client>[]) {
 
 describe("ProviderCard Select Client", () => {
   beforeEach(() => window.history.replaceState({}, "", "/"))
-  afterEach(() => {
-    delegations.clear()
-    setPickedReturnUri(undefined)
-  })
+  afterEach(() => delegations.clear())
 
   test("lists the enabled clients registered for the card's provider", async () => {
     const user = userEvent.setup()
@@ -185,10 +181,10 @@ describe("ProviderCard Select Client", () => {
       resource_provider_id: "tacc",
       resource_provider_account: "jarosenb@tacc",
     })
-    // the way back is on the page, and only for a gateway that sent the user here
+    // the new delegation's card leads back to the client's configured address
     expect(
-      screen.queryByRole("button", { name: "Return to Science Gateway" })
-    ).not.toBeInTheDocument()
+      await screen.findByRole("button", { name: "Return to Science Gateway" })
+    ).toHaveAttribute("href", "http://localhost:8000")
     // a picked client leaves the url alone
     expect(window.location.search).toBe("")
   })
@@ -282,46 +278,5 @@ describe("ProviderCard Select Client", () => {
     const item = await screen.findByRole("menuitem", { name: message })
     expect(item).toHaveAttribute("aria-disabled", "true")
     expect(screen.getAllByRole("menuitem")).toHaveLength(1)
-  })
-
-  test("picking a client points the page's way back at its web address", async () => {
-    const user = userEvent.setup()
-    serveClients([
-      client({
-        id: "linktest",
-        name: "Link Test",
-        rp_id: "tacc",
-        uri: "http://localhost:8000",
-      }),
-      client({ id: "nouri", name: "No Uri Gateway", rp_id: "tacc" }),
-    ])
-    function PickedUri() {
-      return (
-        <output data-testid="picked">{usePickedReturnUri() ?? "none"}</output>
-      )
-    }
-    renderWithQueryClient(
-      <>
-        <ProviderCard provider={providerLink} />
-        <PickedUri />
-      </>
-    )
-    expect(screen.getByTestId("picked")).toHaveTextContent("none")
-
-    await user.click(screen.getByRole("button", { name: /Select Client/ }))
-    await user.click(await screen.findByRole("menuitem", { name: /Link Test/ }))
-    expect(screen.getByTestId("picked")).toHaveTextContent(
-      "http://localhost:8000"
-    )
-
-    // a later pick without a web address clears it
-    await user.click(
-      await screen.findByRole("button", { name: "Close Dialog" })
-    )
-    await user.click(screen.getByRole("button", { name: /Select Client/ }))
-    await user.click(
-      await screen.findByRole("menuitem", { name: "No Uri Gateway" })
-    )
-    expect(screen.getByTestId("picked")).toHaveTextContent("none")
   })
 })

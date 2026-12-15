@@ -3,6 +3,7 @@ import { useMutationState } from "@tanstack/react-query"
 import {
   deleteDelegationKey,
   revokeErrorMessage,
+  useClientState,
   useDeleteDelegation,
   useListDelegations,
   type DeleteDelegationMeta,
@@ -19,9 +20,25 @@ import {
 
 import { Badge } from "@/components/ui/badge"
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "../ui/alert"
-import { CircleAlert, InfoIcon, Unplug, X } from "lucide-react"
+import { ArrowLeft, CircleAlert, InfoIcon, Unplug, X } from "lucide-react"
+import { useListClients } from "@/tms-hooks/useListClients"
+import { parseReturnUri } from "@/tms-hooks/useClientState"
 import { Button } from "../ui/button"
 import { Spinner } from "../ui/spinner"
+
+/*
+The way back to a delegation's client: for the client the gateway sent the user from, the
+client_return_uri it passed; for any other, the client's configured uri from /clients.
+Only an absolute http(s) address; none, no button.
+ */
+function useClientReturnUri(delegation: Delegation) {
+  const { returnUri: gatewayReturnUri, clientName } = useClientState()
+  const { data: clients } = useListClients()
+  if (gatewayReturnUri && clientName === delegation.client_name)
+    return gatewayReturnUri
+  const client = clients?.find(({ id }) => id === delegation.client_id)
+  return parseReturnUri(client?.uri)
+}
 
 // revocable: false leaves out Revoke, e.g. in the Authentication Successful dialog, which
 // only confirms the delegation; delegations are revoked from the provider's card
@@ -46,6 +63,7 @@ export function DelegationCard({
     id: delegation.id,
     rpId: delegation.rp_id,
   })
+  const returnUri = useClientReturnUri(delegation)
 
   return (
     <Card className="w-full">
@@ -57,17 +75,30 @@ export function DelegationCard({
           </Badge>
         </div>
 
-        {revocable && (
+        {(revocable || returnUri) && (
           <CardAction className="flex items-center gap-2">
-            <Button
-              variant="destructive"
-              size="sm"
-              disabled={isPending}
-              onClick={() => deleteDelegation()}
-            >
-              {isPending ? <Spinner /> : <Unplug className="mr-2 size-4" />}
-              Revoke
-            </Button>
+            {returnUri && (
+              <Button
+                size="sm"
+                nativeButton={false}
+                render={
+                  <a href={returnUri}>
+                    <ArrowLeft /> Return to Science Gateway
+                  </a>
+                }
+              />
+            )}
+            {revocable && (
+              <Button
+                variant="destructive"
+                size="sm"
+                disabled={isPending}
+                onClick={() => deleteDelegation()}
+              >
+                {isPending ? <Spinner /> : <Unplug className="mr-2 size-4" />}
+                Revoke
+              </Button>
+            )}
           </CardAction>
         )}
       </CardHeader>

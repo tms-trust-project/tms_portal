@@ -68,6 +68,115 @@ describe("DelegationCard revocable", () => {
   })
 })
 
+describe("DelegationCard Return to Science Gateway", () => {
+  afterEach(() => window.history.replaceState({}, "", "/"))
+
+  // the /clients entry for testDelegation's client
+  const serveClient = (uri: string | null) =>
+    server.use(
+      http.get("/clients", () =>
+        HttpResponse.json({
+          status: "200 OK",
+          result: [
+            {
+              id: testDelegation.client_id,
+              name: "Link Test",
+              description: null,
+              uri,
+              rp_id: "tacc",
+              enabled: true,
+              created: "2026-11-01T00:00:00+00:00",
+              updated: "2026-11-01T00:00:00+00:00",
+            },
+          ],
+        })
+      )
+    )
+  const back = () =>
+    screen.findByRole("button", { name: "Return to Science Gateway" })
+
+  test("leads to the client's configured address, left of Revoke", async () => {
+    serveClient("http://localhost:8000")
+    renderWithQueryClient(<DelegationCard delegation={testDelegation} />)
+
+    const button = await back()
+    expect(button).toHaveAttribute("href", "http://localhost:8000")
+    expect(button.nextElementSibling).toBe(
+      screen.getByRole("button", { name: /revoke/i })
+    )
+  })
+
+  test("leads to the gateway's own return uri for the gateway's client", async () => {
+    serveClient("http://localhost:8000")
+    const returnUri = "https://gateway.example/jobs/"
+    window.history.replaceState(
+      {},
+      "",
+      `/?client_return_uri=${encodeURIComponent(returnUri)}&client_name=Link%20Test`
+    )
+    renderWithQueryClient(<DelegationCard delegation={testDelegation} />)
+
+    expect(await back()).toHaveAttribute("href", returnUri)
+  })
+
+  test("ignores the gateway's return uri for another client's delegation", async () => {
+    serveClient("http://localhost:8000")
+    window.history.replaceState(
+      {},
+      "",
+      "/?client_return_uri=https%3A%2F%2Fother.example%2F&client_name=Other"
+    )
+    renderWithQueryClient(<DelegationCard delegation={testDelegation} />)
+
+    expect(await back()).toHaveAttribute("href", "http://localhost:8000")
+  })
+
+  test.each([
+    ["has no address", null],
+    ["has an address that isn't http(s)", "javascript:alert(1)"],
+  ])("isn't shown when the client %s", async (_, uri) => {
+    let asked = false
+    server.use(
+      http.get("/clients", () => {
+        asked = true
+        return HttpResponse.json({
+          status: "200 OK",
+          result: [
+            {
+              id: testDelegation.client_id,
+              name: "Link Test",
+              description: null,
+              uri,
+              rp_id: "tacc",
+              enabled: true,
+              created: "2026-11-01T00:00:00+00:00",
+              updated: "2026-11-01T00:00:00+00:00",
+            },
+          ],
+        })
+      })
+    )
+    renderWithQueryClient(<DelegationCard delegation={testDelegation} />)
+
+    await vi.waitFor(() => expect(asked).toBe(true))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(
+      screen.queryByRole("button", { name: "Return to Science Gateway" })
+    ).not.toBeInTheDocument()
+    expect(document.querySelector('a[href^="javascript:"]')).toBeNull()
+  })
+
+  test("is shown without Revoke when not revocable", async () => {
+    serveClient("http://localhost:8000")
+    renderWithQueryClient(
+      <DelegationCard delegation={testDelegation} revocable={false} />
+    )
+
+    expect(await back()).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /revoke/i })).toBeNull()
+  })
+})
+
 describe("delegations listing", () => {
   test("renders an empty list", async () => {
     renderWithQueryClient(<DelegationsListing />)

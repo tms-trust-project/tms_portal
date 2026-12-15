@@ -10,7 +10,6 @@ import { useAuth } from "./tms-hooks/useAuth"
 import { LinkSuccessAlert } from "./components/tms-ui/LinkSuccessAlert"
 import { DelegationsListing } from "./components/tms-ui/DelegationsListing"
 import { LinkIdentityModal } from "./components/tms-ui/LinkIdentityModal"
-import { ReturnToGateway } from "./components/tms-ui/ReturnToGateway"
 import { LinkedNotice } from "./components/tms-ui/LinkedNotice"
 import { LoginLanding } from "./components/tms-ui/LoginLanding"
 import { getAuthorizeRequest } from "./lib/authorizeRequest"
@@ -70,12 +69,9 @@ function App() {
         {(!isAuthenticated || showSignIn) && <LoginLanding />}
         {!!isAuthenticated && !showSignIn && (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 text-lg font-semibold">
-                Linked Providers <LinkIdentityModal />
-              </h2>
-              <ReturnToGateway />
-            </div>
+            <h2 className="flex items-center gap-2 text-lg font-semibold">
+              Linked Providers <LinkIdentityModal />
+            </h2>
             <LinkedNotice />
             <ProviderCardList></ProviderCardList>
             {/* <ProviderWizard /> */}
