@@ -113,7 +113,6 @@ const clientsStub = {
   result: [
     {
       id: "linktest",
-      rp_id: "tacc",
       name: "Link Test",
       enabled: true,
       created: "2026-11-01T00:00:00+00:00",
@@ -121,7 +120,6 @@ const clientsStub = {
     },
     {
       id: "tms",
-      rp_id: null,
       name: "Tms Service",
       enabled: true,
       created: "2026-11-01T00:00:00+00:00",
@@ -129,7 +127,6 @@ const clientsStub = {
     },
     {
       id: "retired",
-      rp_id: "tacc",
       name: "Retired Gateway",
       enabled: false,
       created: "2026-11-01T00:00:00+00:00",
