@@ -69,8 +69,3 @@ impl From<obj_model::allowed_redirect::AllowedRedirect> for AllowedRedirect {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    
-}
