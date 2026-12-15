@@ -3,7 +3,9 @@ import { readLinkState } from "@/lib/linkState"
 // The return uri ends up in "Return to Science Gateway" links and in new URL() calls, so
 // only an absolute http(s) url is kept: a malformed one would throw, and a javascript: one
 // would run when clicked.
-function parseReturnUri(uri: string | null | undefined): string | undefined {
+export function parseReturnUri(
+  uri: string | null | undefined
+): string | undefined {
   if (!uri || !URL.canParse(uri)) return undefined
   const { protocol } = new URL(uri)
   return protocol === "http:" || protocol === "https:" ? uri : undefined

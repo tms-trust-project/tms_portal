@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { UnlinkButton } from "./UnlinkButton"
 import { LinkSuccessAlert } from "./LinkSuccessAlert"
+import { setPickedReturnUri } from "@/lib/pickedClient"
 import { Button } from "../ui/button"
 
 export function ProviderCard({
@@ -124,7 +125,11 @@ function SelectClientMenu({ provider }: { provider: ProviderLink }) {
             {providerClients.map((client) => (
               <DropdownMenuItem
                 key={client.id}
-                onClick={() => setPicked(client)}
+                onClick={() => {
+                  setPicked(client)
+                  // the page's Return to Science Gateway button leads to it
+                  setPickedReturnUri(client.uri)
+                }}
               >
                 {client.name}
                 {client.uri && (

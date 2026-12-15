@@ -1,14 +1,18 @@
 import { ArrowLeft } from "lucide-react"
 import { useClientState } from "@/tms-hooks"
+import { usePickedReturnUri } from "@/lib/pickedClient"
 import { Button } from "../ui/button"
 
 /*
-The way back to the gateway that sent the user here: shown only when the gateway passed
-its client_return_uri (directly, or through a provider link's state; it stays in the url
-after a delegation).  useClientState only returns an absolute http(s) uri.
+The way back to a gateway: the client_return_uri the gateway that sent the user here
+passed (directly, or through a provider link's state; it stays in the url after a
+delegation), or else the web address of the client last picked on a provider card.  Both
+are absolute http(s) addresses.
  */
 export function ReturnToGateway() {
-  const { returnUri } = useClientState()
+  const { returnUri: gatewayReturnUri } = useClientState()
+  const pickedReturnUri = usePickedReturnUri()
+  const returnUri = gatewayReturnUri ?? pickedReturnUri
   if (!returnUri) return null
 
   return (
