@@ -8,7 +8,12 @@ export { useUnlinkProvider } from "./useUnlinkProvider"
 export { useDelegateProvider } from "./useDelegate"
 export { useListDelegations } from "./useListDelegations"
 export { useClientState } from "./useClientState"
-export { useDeleteDelegation } from "./useDeleteDelegation"
+export {
+  useDeleteDelegation,
+  deleteDelegationKey,
+  revokeErrorMessage,
+  type DeleteDelegationMeta,
+} from "./useDeleteDelegation"
 export type { Resource } from "./useListResources"
 export type { Provider } from "./useListProviders"
 export type { ProviderLink } from "./useListProviderLinks"

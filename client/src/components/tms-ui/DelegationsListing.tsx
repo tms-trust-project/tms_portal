@@ -1,7 +1,11 @@
 import React from "react"
+import { useMutationState } from "@tanstack/react-query"
 import {
+  deleteDelegationKey,
+  revokeErrorMessage,
   useDeleteDelegation,
   useListDelegations,
+  type DeleteDelegationMeta,
   type Delegation,
 } from "@/tms-hooks"
 import {
@@ -14,18 +18,25 @@ import {
 } from "@/components/ui/card"
 
 import { Badge } from "@/components/ui/badge"
-import { Alert, AlertDescription, AlertTitle } from "../ui/alert"
-import { InfoIcon, Unplug } from "lucide-react"
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "../ui/alert"
+import { CircleAlert, InfoIcon, Unplug, X } from "lucide-react"
 import { Button } from "../ui/button"
+import { Spinner } from "../ui/spinner"
 
 export function DelegationCard({ delegation }: { delegation: Delegation }) {
   const expiration = new Date(delegation.expires_at)
   const hasValidExpiration = !Number.isNaN(expiration.getTime())
   const [currentDate] = React.useState(() => Date.now())
   const expired = hasValidExpiration && expiration.getTime() < currentDate
-  const { mutate: deleteDelegation } = useDeleteDelegation({
+  const {
+    mutate: deleteDelegation,
+    isPending,
+    isError,
+    error,
+  } = useDeleteDelegation({
     clientName: delegation.client_name,
     id: delegation.id,
+    rpId: delegation.rp_id,
   })
 
   return (
@@ -42,15 +53,28 @@ export function DelegationCard({ delegation }: { delegation: Delegation }) {
           <Button
             variant="destructive"
             size="sm"
+            disabled={isPending}
             onClick={() => deleteDelegation()}
           >
-            <Unplug className="mr-2 size-4" />
+            {isPending ? <Spinner /> : <Unplug className="mr-2 size-4" />}
             Revoke
           </Button>
         </CardAction>
       </CardHeader>
 
-      <CardContent>
+      <CardContent className="space-y-3">
+        {/* the list refreshes after a failure too, so a delegation that's still shown is
+            still on record: the revoke didn't happen */}
+        {isError && (
+          <Alert variant="destructive">
+            <CircleAlert />
+            <AlertTitle>Revoke failed</AlertTitle>
+            <AlertDescription>
+              The delegation to {delegation.client_name} couldn't be revoked (
+              {revokeErrorMessage(error)}).
+            </AlertDescription>
+          </Alert>
+        )}
         {/* <div className="flex flex-col gap-3 text-sm sm:flex-row sm:gap-6"> */}
         <div className="flex flex-wrap gap-6">
           {[
@@ -103,22 +127,91 @@ export function DelegationsListing({
   )
 
   if (!delegations) return null
+  const revokeNotices = (
+    <RevokedWithErrorNotices
+      providerId={providerId}
+      listedIds={new Set(allDelegations?.map((d) => d.id))}
+    />
+  )
   if (delegations.length === 0)
     return (
-      <Alert>
-        <InfoIcon />
-        <AlertTitle>No current delegations</AlertTitle>
-        <AlertDescription>
-          According to our records, you have not delegated access to resources
-          from this provider.
-        </AlertDescription>
-      </Alert>
+      <>
+        {revokeNotices}
+        <Alert>
+          <InfoIcon />
+          <AlertTitle>No current delegations</AlertTitle>
+          <AlertDescription>
+            According to our records, you have not delegated access to resources
+            from this provider.
+          </AlertDescription>
+        </Alert>
+      </>
     )
   return (
-    <ul>
-      {delegations.map((d) => (
-        <DelegationCard key={d.id} delegation={d} />
-      ))}
-    </ul>
+    <>
+      {revokeNotices}
+      <ul>
+        {delegations.map((d) => (
+          <DelegationCard key={d.id} delegation={d} />
+        ))}
+      </ul>
+    </>
   )
+}
+
+/*
+A revoke whose request failed, but whose delegation is no longer listed once the list has
+refreshed: the server did revoke it (or it was already gone) and still reported an error.
+Its card is gone with it, so the error is reported here instead, from the mutation cache,
+until it's dismissed.
+ */
+function RevokedWithErrorNotices({
+  providerId,
+  listedIds,
+}: {
+  providerId?: string
+  listedIds: Set<number>
+}) {
+  const failedRevokes = useMutationState({
+    filters: { mutationKey: deleteDelegationKey, status: "error" },
+    select: (mutation) => ({
+      meta: mutation.meta as DeleteDelegationMeta | undefined,
+      error: mutation.state.error,
+      submittedAt: mutation.state.submittedAt,
+    }),
+  })
+  const [dismissed, setDismissed] = React.useState<Set<number>>(new Set())
+
+  const notices = failedRevokes.filter(
+    ({ meta, submittedAt }) =>
+      meta &&
+      !listedIds.has(meta.id) &&
+      (providerId === undefined || meta.rpId === providerId) &&
+      !dismissed.has(submittedAt)
+  )
+  if (notices.length === 0) return null
+
+  return notices.map(({ meta, error, submittedAt }) => (
+    <Alert key={submittedAt} variant="destructive" className="mb-2">
+      <CircleAlert />
+      <AlertTitle>Revoke reported an error</AlertTitle>
+      <AlertDescription>
+        Revoking the delegation to {meta?.clientName} failed (
+        {revokeErrorMessage(error)}), but it&apos;s no longer on record, so it
+        was revoked.
+      </AlertDescription>
+      <AlertAction>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Dismiss"
+          onClick={() =>
+            setDismissed((previous) => new Set(previous).add(submittedAt))
+          }
+        >
+          <X />
+        </Button>
+      </AlertAction>
+    </Alert>
+  ))
 }
