@@ -62,7 +62,7 @@ describe("LinkSuccessAlert", () => {
     ).toBeInTheDocument()
     // the way back is on the page, not in the dialog
     expect(
-      screen.queryByRole("button", { name: "Open Linked Client Gateway" })
+      screen.queryByRole("button", { name: "Open Linked Gateway" })
     ).not.toBeInTheDocument()
   })
 
@@ -123,7 +123,7 @@ describe("LinkSuccessAlert", () => {
     expect(screen.getByText(/jarosenb@tacc/)).toBeInTheDocument()
     expect(await screen.findByText("Link Test")).toBeInTheDocument()
     expect(
-      screen.queryByRole("button", { name: "Open Linked Client Gateway" })
+      screen.queryByRole("button", { name: "Open Linked Gateway" })
     ).not.toBeInTheDocument()
   })
 
@@ -206,7 +206,7 @@ describe("LinkSuccessAlert", () => {
       screen.getByRole("button", { name: /Confirm Delegation/i })
     ).toBeInTheDocument()
     expect(
-      screen.queryByRole("button", { name: "Open Linked Client Gateway" })
+      screen.queryByRole("button", { name: "Open Linked Gateway" })
     ).not.toBeInTheDocument()
   })
 
@@ -244,7 +244,7 @@ describe("LinkSuccessAlert", () => {
       ).toBeInTheDocument()
       expect(screen.getByText("rest of the page")).toBeInTheDocument()
       expect(
-        screen.queryByRole("button", { name: "Open Linked Client Gateway" })
+        screen.queryByRole("button", { name: "Open Linked Gateway" })
       ).not.toBeInTheDocument()
       expect(document.querySelector(`a[href="${badUri}"]`)).toBeNull()
     }

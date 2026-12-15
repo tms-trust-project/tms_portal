@@ -68,7 +68,7 @@ describe("DelegationCard revocable", () => {
   })
 })
 
-describe("DelegationCard Open Linked Client Gateway", () => {
+describe("DelegationCard Open Linked Gateway", () => {
   afterEach(() => window.history.replaceState({}, "", "/"))
 
   // the /clients entry for testDelegation's client
@@ -93,7 +93,7 @@ describe("DelegationCard Open Linked Client Gateway", () => {
       )
     )
   const back = () =>
-    screen.findByRole("button", { name: "Open Linked Client Gateway" })
+    screen.findByRole("button", { name: "Open Linked Gateway" })
 
   test("leads to the client's configured address, left of Revoke", async () => {
     serveClient("http://localhost:8000")
@@ -131,14 +131,15 @@ describe("DelegationCard Open Linked Client Gateway", () => {
     expect(await back()).toHaveAttribute("href", "http://localhost:8000")
   })
 
-  test("is a primary button reading Open Linked Client Gateway, with no icon", async () => {
+  test("is a green button reading Open Linked Gateway, with no icon", async () => {
     serveClient("http://localhost:8000")
     renderWithQueryClient(<DelegationCard delegation={testDelegation} />)
 
     const button = await back()
-    expect(button).toHaveTextContent(/^Open Linked Client Gateway$/)
+    expect(button).toHaveTextContent(/^Open Linked Gateway$/)
     expect(button.querySelector("svg")).toBeNull()
-    expect(button).toHaveClass("bg-primary")
+    expect(button).toHaveClass("bg-green-600")
+    expect(button).not.toHaveClass("bg-primary")
   })
 
   test("says the client has no URI in its place, left of Revoke", async () => {
@@ -161,7 +162,7 @@ describe("DelegationCard Open Linked Client Gateway", () => {
     await new Promise((resolve) => setTimeout(resolve, 100))
     expect(screen.queryByText("Client has no specified URI.")).toBeNull()
     expect(
-      screen.queryByRole("button", { name: "Open Linked Client Gateway" })
+      screen.queryByRole("button", { name: "Open Linked Gateway" })
     ).toBeNull()
   })
 
@@ -195,7 +196,7 @@ describe("DelegationCard Open Linked Client Gateway", () => {
     await vi.waitFor(() => expect(asked).toBe(true))
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(
-      screen.queryByRole("button", { name: "Open Linked Client Gateway" })
+      screen.queryByRole("button", { name: "Open Linked Gateway" })
     ).not.toBeInTheDocument()
     expect(document.querySelector('a[href^="javascript:"]')).toBeNull()
   })
@@ -233,7 +234,7 @@ describe("DelegationCard Open Linked Client Gateway", () => {
     await vi.waitFor(() => expect(asked).toBe(true))
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(
-      screen.queryByRole("button", { name: "Open Linked Client Gateway" })
+      screen.queryByRole("button", { name: "Open Linked Gateway" })
     ).not.toBeInTheDocument()
     expect(screen.getByText("Link Test")).toBeInTheDocument()
     expect(screen.queryByText("Client has no specified URI.")).toBeNull()

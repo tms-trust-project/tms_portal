@@ -188,7 +188,7 @@ describe("ProviderCard Select Client", () => {
       })
     ).toBeInTheDocument()
     expect(
-      screen.queryByRole("button", { name: "Open Linked Client Gateway" })
+      screen.queryByRole("button", { name: "Open Linked Gateway" })
     ).not.toBeInTheDocument()
     // a picked client leaves the url alone
     expect(window.location.search).toBe("")
@@ -211,7 +211,7 @@ describe("ProviderCard Select Client", () => {
       screen.getByRole("button", { name: /Confirm Delegation/ })
     ).toBeInTheDocument()
     expect(
-      screen.queryByRole("button", { name: "Open Linked Client Gateway" })
+      screen.queryByRole("button", { name: "Open Linked Gateway" })
     ).not.toBeInTheDocument()
   })
 

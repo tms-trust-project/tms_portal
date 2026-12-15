@@ -92,10 +92,10 @@ export function DelegationCard({
                 </p>
               ) : (
                 <Button
-                  variant="default"
                   size="sm"
+                  className="bg-green-600 text-white hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-600"
                   nativeButton={false}
-                  render={<a href={gatewayUri}>Open Linked Client Gateway</a>}
+                  render={<a href={gatewayUri}>Open Linked Gateway</a>}
                 />
               ))}
             {revocable && (

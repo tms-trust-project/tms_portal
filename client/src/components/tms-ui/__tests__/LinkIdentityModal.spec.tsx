@@ -62,7 +62,7 @@ describe("link identity modal", () => {
 
     // the way back is on the page, not in the dialog
     expect(
-      screen.queryByRole("button", { name: "Open Linked Client Gateway" })
+      screen.queryByRole("button", { name: "Open Linked Gateway" })
     ).not.toBeInTheDocument()
 
     expectAuthorizationHref(
@@ -150,7 +150,7 @@ describe("link identity modal", () => {
     // no gateway to return to: the modal doesn't open itself or offer a return link
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     expect(
-      screen.queryByRole("button", { name: "Open Linked Client Gateway" })
+      screen.queryByRole("button", { name: "Open Linked Gateway" })
     ).not.toBeInTheDocument()
     expect(document.querySelector('a[href^="javascript:"]')).toBeNull()
   })
@@ -164,7 +164,7 @@ describe("link identity modal", () => {
     )
     expect(await screen.findByRole("dialog")).toBeInTheDocument()
     expect(
-      screen.queryByRole("button", { name: "Open Linked Client Gateway" })
+      screen.queryByRole("button", { name: "Open Linked Gateway" })
     ).not.toBeInTheDocument()
   })
 })
