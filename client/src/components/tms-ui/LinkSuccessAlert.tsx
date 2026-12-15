@@ -99,7 +99,7 @@ export function LinkSuccessAlert({
         )}
 
         {existingDelegation && (
-          <DelegationCard delegation={existingDelegation} />
+          <DelegationCard delegation={existingDelegation} revocable={false} />
         )}
 
         {!existingDelegation && (

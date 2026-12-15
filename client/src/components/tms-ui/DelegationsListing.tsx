@@ -23,7 +23,15 @@ import { CircleAlert, InfoIcon, Unplug, X } from "lucide-react"
 import { Button } from "../ui/button"
 import { Spinner } from "../ui/spinner"
 
-export function DelegationCard({ delegation }: { delegation: Delegation }) {
+// revocable: false leaves out Revoke, e.g. in the Authentication Successful dialog, which
+// only confirms the delegation; delegations are revoked from the provider's card
+export function DelegationCard({
+  delegation,
+  revocable = true,
+}: {
+  delegation: Delegation
+  revocable?: boolean
+}) {
   const expiration = new Date(delegation.expires_at)
   const hasValidExpiration = !Number.isNaN(expiration.getTime())
   const [currentDate] = React.useState(() => Date.now())
@@ -49,17 +57,19 @@ export function DelegationCard({ delegation }: { delegation: Delegation }) {
           </Badge>
         </div>
 
-        <CardAction className="flex items-center gap-2">
-          <Button
-            variant="destructive"
-            size="sm"
-            disabled={isPending}
-            onClick={() => deleteDelegation()}
-          >
-            {isPending ? <Spinner /> : <Unplug className="mr-2 size-4" />}
-            Revoke
-          </Button>
-        </CardAction>
+        {revocable && (
+          <CardAction className="flex items-center gap-2">
+            <Button
+              variant="destructive"
+              size="sm"
+              disabled={isPending}
+              onClick={() => deleteDelegation()}
+            >
+              {isPending ? <Spinner /> : <Unplug className="mr-2 size-4" />}
+              Revoke
+            </Button>
+          </CardAction>
+        )}
       </CardHeader>
 
       <CardContent className="space-y-3">

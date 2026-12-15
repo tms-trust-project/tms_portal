@@ -82,6 +82,10 @@ describe("LinkSuccessAlert", () => {
     expect(
       screen.queryByRole("button", { name: /Confirm Delegation/i })
     ).not.toBeInTheDocument()
+    // the dialog only confirms: revoking is on the provider's card
+    expect(
+      screen.queryByRole("button", { name: /Revoke/i })
+    ).not.toBeInTheDocument()
   })
 
   test("submits the selected provider account and shows success", async () => {
@@ -94,6 +98,11 @@ describe("LinkSuccessAlert", () => {
 
     expect(
       screen.queryByRole("button", { name: /Confirm Delegation/i })
+    ).not.toBeInTheDocument()
+    // the new delegation's card is shown without Revoke
+    expect(await screen.findByText("Link Test")).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: /Revoke/i })
     ).not.toBeInTheDocument()
   })
 

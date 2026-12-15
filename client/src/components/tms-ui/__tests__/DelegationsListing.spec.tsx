@@ -53,6 +53,21 @@ describe("DelegationsCard", () => {
   })
 })
 
+describe("DelegationCard revocable", () => {
+  test("offers Revoke by default", () => {
+    renderWithQueryClient(<DelegationCard delegation={testDelegation} />)
+    expect(screen.getByRole("button", { name: /revoke/i })).toBeInTheDocument()
+  })
+
+  test("leaves out Revoke when not revocable", () => {
+    renderWithQueryClient(
+      <DelegationCard delegation={testDelegation} revocable={false} />
+    )
+    expect(screen.getByText("Link Test")).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /revoke/i })).toBeNull()
+  })
+})
+
 describe("delegations listing", () => {
   test("renders an empty list", async () => {
     renderWithQueryClient(<DelegationsListing />)
