@@ -181,10 +181,15 @@ describe("ProviderCard Select Client", () => {
       resource_provider_id: "tacc",
       resource_provider_account: "jarosenb@tacc",
     })
-    // the new delegation's card leads back to the client's configured address
+    // the dialog's card has no way back; it's on the provider's card
     expect(
-      await screen.findByRole("button", { name: "Return to Science Gateway" })
-    ).toHaveAttribute("href", "http://localhost:8000")
+      await screen.findByText("Link Test", {
+        selector: "[data-slot=card-title]",
+      })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: "Return to Science Gateway" })
+    ).not.toBeInTheDocument()
     // a picked client leaves the url alone
     expect(window.location.search).toBe("")
   })

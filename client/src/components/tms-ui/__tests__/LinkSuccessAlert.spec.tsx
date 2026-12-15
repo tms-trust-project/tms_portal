@@ -118,12 +118,13 @@ describe("LinkSuccessAlert", () => {
     expect(search.has("state")).toBe(false)
     expect(search.get("client_return_uri")).toBe(returnUri)
     expect(search.get("client_name")).toBe("Link Test")
-    // the open dialog still shows the link, and the new delegation's card has the way
-    // back to the gateway
+    // the open dialog still shows the link and the new delegation, without the way back
+    // (that's on the provider's card)
     expect(screen.getByText(/jarosenb@tacc/)).toBeInTheDocument()
+    expect(await screen.findByText("Link Test")).toBeInTheDocument()
     expect(
-      await screen.findByRole("button", { name: "Return to Science Gateway" })
-    ).toHaveAttribute("href", returnUri)
+      screen.queryByRole("button", { name: "Return to Science Gateway" })
+    ).not.toBeInTheDocument()
   })
 
   test("keeps the link state in the url until the delegation succeeds", async () => {

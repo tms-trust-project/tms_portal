@@ -40,14 +40,17 @@ function useClientReturnUri(delegation: Delegation) {
   return parseReturnUri(client?.uri)
 }
 
-// revocable: false leaves out Revoke, e.g. in the Authentication Successful dialog, which
-// only confirms the delegation; delegations are revoked from the provider's card
+// revocable: false leaves out Revoke and returnable: false leaves out Return to Science
+// Gateway, both for the delegation dialog, which only confirms the delegation; both are on
+// the provider's card
 export function DelegationCard({
   delegation,
   revocable = true,
+  returnable = true,
 }: {
   delegation: Delegation
   revocable?: boolean
+  returnable?: boolean
 }) {
   const expiration = new Date(delegation.expires_at)
   const hasValidExpiration = !Number.isNaN(expiration.getTime())
@@ -63,7 +66,8 @@ export function DelegationCard({
     id: delegation.id,
     rpId: delegation.rp_id,
   })
-  const returnUri = useClientReturnUri(delegation)
+  const clientReturnUri = useClientReturnUri(delegation)
+  const returnUri = returnable ? clientReturnUri : undefined
 
   return (
     <Card className="w-full">

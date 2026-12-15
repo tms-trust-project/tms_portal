@@ -166,6 +166,44 @@ describe("DelegationCard Return to Science Gateway", () => {
     expect(document.querySelector('a[href^="javascript:"]')).toBeNull()
   })
 
+  test("isn't shown when not returnable, as in the delegation dialog", async () => {
+    let asked = false
+    server.use(
+      http.get("/clients", () => {
+        asked = true
+        return HttpResponse.json({
+          status: "200 OK",
+          result: [
+            {
+              id: testDelegation.client_id,
+              name: "Link Test",
+              description: null,
+              uri: "http://localhost:8000",
+              rp_id: "tacc",
+              enabled: true,
+              created: "2026-11-01T00:00:00+00:00",
+              updated: "2026-11-01T00:00:00+00:00",
+            },
+          ],
+        })
+      })
+    )
+    renderWithQueryClient(
+      <DelegationCard
+        delegation={testDelegation}
+        revocable={false}
+        returnable={false}
+      />
+    )
+
+    await vi.waitFor(() => expect(asked).toBe(true))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(
+      screen.queryByRole("button", { name: "Return to Science Gateway" })
+    ).not.toBeInTheDocument()
+    expect(screen.getByText("Link Test")).toBeInTheDocument()
+  })
+
   test("is shown without Revoke when not revocable", async () => {
     serveClient("http://localhost:8000")
     renderWithQueryClient(
