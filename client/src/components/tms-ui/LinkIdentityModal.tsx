@@ -114,12 +114,6 @@ export function LinkIdentityModal() {
 
         <DialogFooter>
           <DialogClose render={<Button variant="outline">Cancel</Button>} />
-          {returnUri && (
-            <Button
-              nativeButton={false}
-              render={<a href={returnUri}>Return to Science Gateway</a>}
-            />
-          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -181,9 +181,10 @@ describe("ProviderCard Select Client", () => {
       resource_provider_id: "tacc",
       resource_provider_account: "jarosenb@tacc",
     })
+    // the way back is on the page, and only for a gateway that sent the user here
     expect(
-      screen.getByRole("button", { name: "Return to Science Gateway" })
-    ).toHaveAttribute("href", "http://localhost:8000")
+      screen.queryByRole("button", { name: "Return to Science Gateway" })
+    ).not.toBeInTheDocument()
     // a picked client leaves the url alone
     expect(window.location.search).toBe("")
   })

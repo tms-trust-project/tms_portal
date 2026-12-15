@@ -88,8 +88,8 @@ export function LinkSuccessAlert({
   useEffect(() => {
     if (isSuccess && !target) clearLinkState({ returnUri, clientName })
   }, [isSuccess, returnUri, clientName, target])
-  // the delegation needs the client and the account; the return uri is optional: a client
-  // that didn't pass one in gets no "Return to Science Gateway" button
+  // the delegation needs the client and the account; the return uri only names the
+  // gateway in the text (the way back is the page's Return to Science Gateway button)
   if (!mostRecentProvider || !clientName) return null
 
   // useClientState only returns an absolute http(s) returnUri, so this can't throw
@@ -153,12 +153,6 @@ export function LinkSuccessAlert({
 
         <AlertDialogFooter>
           <AlertDialogCancel>Close Dialog</AlertDialogCancel>
-          {returnUri && (
-            <Button
-              nativeButton={false}
-              render={<a href={returnUri}>Return to Science Gateway</a>}
-            />
-          )}
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

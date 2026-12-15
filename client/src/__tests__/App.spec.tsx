@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react"
+import { fireEvent, screen, waitFor, within } from "@testing-library/react"
 import Cookies from "js-cookie"
 import { delay, http, HttpResponse } from "msw"
 import { server } from "@/stubs/server"
@@ -76,5 +76,77 @@ describe("App", () => {
     await waitFor(() =>
       expect(screen.queryByText("Linked Providers")).not.toBeInTheDocument()
     )
+  })
+
+  test("puts the way back to the gateway on the Linked Providers row", async () => {
+    Cookies.set("tmstoken", "test-token")
+    const returnUri = "https://gateway.example/jobs/?mode=success"
+    visit(
+      `/?client_return_uri=${encodeURIComponent(returnUri)}&client_name=Link%20Test`
+    )
+    renderWithQueryClient(<App />)
+
+    // a gateway visit opens Link a New Provider, which has no way back of its own
+    const dialog = await screen.findByRole("dialog")
+    expect(
+      within(dialog).queryByRole("button", {
+        name: "Return to Science Gateway",
+      })
+    ).not.toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }))
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    )
+
+    const heading = await screen.findByRole("heading", {
+      name: /Linked Providers/,
+    })
+    const back = screen.getByRole("button", {
+      name: "Return to Science Gateway",
+    })
+    expect(back).toHaveAttribute("href", returnUri)
+    // same row as the title, after it
+    expect(back.parentElement).toBe(heading.parentElement)
+    expect(heading.nextElementSibling).toBe(back)
+  })
+
+  test("keeps the way back after a provider link, from the link's state", async () => {
+    Cookies.set("tmstoken", "test-token")
+    const returnUri = "https://gateway.example/"
+    const state = JSON.stringify({
+      result: "success",
+      providerId: "tacc",
+      providerName: "TACC Resource Provider",
+      returnUri,
+      clientName: "Link Test",
+    })
+    visit(`/?state=${encodeURIComponent(state)}`)
+    renderWithQueryClient(<App />)
+
+    await screen.findByRole("heading", { name: /Linked Providers/ })
+    expect(
+      screen.getAllByRole("button", { name: "Return to Science Gateway" })
+    ).toHaveLength(1)
+    expect(
+      screen.getByRole("button", { name: "Return to Science Gateway" })
+    ).toHaveAttribute("href", returnUri)
+  })
+
+  test.each([
+    ["no return uri", "/?client_name=Link%20Test"],
+    [
+      "a return uri that isn't http(s)",
+      "/?client_return_uri=javascript%3Aalert(1)&client_name=x",
+    ],
+    ["no gateway at all", "/"],
+  ])("shows no way back with %s", async (_, url) => {
+    Cookies.set("tmstoken", "test-token")
+    visit(url)
+    renderWithQueryClient(<App />)
+
+    await screen.findByRole("heading", { name: /Linked Providers/ })
+    expect(
+      screen.queryByRole("button", { name: "Return to Science Gateway" })
+    ).not.toBeInTheDocument()
   })
 })

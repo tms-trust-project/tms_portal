@@ -60,9 +60,10 @@ describe("link identity modal", () => {
       await screen.findByText(/TACC Resource Provider/i)
     ).toBeInTheDocument()
 
+    // the way back is on the page, not in the dialog
     expect(
-      screen.getByRole("button", { name: "Return to Science Gateway" })
-    ).toHaveAttribute("href", returnUri)
+      screen.queryByRole("button", { name: "Return to Science Gateway" })
+    ).not.toBeInTheDocument()
 
     expectAuthorizationHref(
       screen.getByRole("button", { name: /refresh/i }),

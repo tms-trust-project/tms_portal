@@ -60,9 +60,10 @@ describe("LinkSuccessAlert", () => {
     expect(
       screen.getByRole("button", { name: /Confirm Delegation/i })
     ).toBeInTheDocument()
+    // the way back is on the page, not in the dialog
     expect(
-      screen.getByRole("button", { name: "Return to Science Gateway" })
-    ).toHaveAttribute("href", returnUri)
+      screen.queryByRole("button", { name: "Return to Science Gateway" })
+    ).not.toBeInTheDocument()
   })
 
   test("uses a generic provider label when no name is supplied", async () => {
@@ -119,9 +120,10 @@ describe("LinkSuccessAlert", () => {
     expect(search.get("client_name")).toBe("Link Test")
     // the open dialog still shows the link and the way back
     expect(screen.getByText(/jarosenb@tacc/)).toBeInTheDocument()
+    // the way back is on the page, not in the dialog
     expect(
-      screen.getByRole("button", { name: "Return to Science Gateway" })
-    ).toHaveAttribute("href", returnUri)
+      screen.queryByRole("button", { name: "Return to Science Gateway" })
+    ).not.toBeInTheDocument()
   })
 
   test("keeps the link state in the url until the delegation succeeds", async () => {
