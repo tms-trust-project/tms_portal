@@ -84,6 +84,7 @@ impl From<&PgRow> for Client {
             enabled: row.get("enabled"),
             created: row.get("created"),
             updated: row.get("updated"),
+            rp_id: row.get("rp_id"),
         }
     }
 }

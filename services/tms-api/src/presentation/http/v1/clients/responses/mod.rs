@@ -14,6 +14,10 @@ pub struct Client {
     /// The gateway's web address, from the clients configuration file; null when it has no
     /// entry for the client.
     pub uri: Option<String>,
+    /// The resource provider the client is registered for (clients.rp_id); null when it
+    /// isn't registered for one.  The portal offers a client for delegation only on the
+    /// card of the provider it's registered for.
+    pub rp_id: Option<String>,
     pub enabled: bool,
     pub created: String,
     pub updated: String,
@@ -26,6 +30,7 @@ impl From<obj_model::client::Client> for Client {
             name: value.name,
             description: None,
             uri: None,
+            rp_id: value.rp_id,
             enabled: value.enabled,
             created: value.created.to_rfc3339(),
             updated: value.updated.to_rfc3339(),
@@ -86,5 +91,39 @@ impl From<obj_model::allowed_redirect::AllowedRedirect> for AllowedRedirect {
             created: value.created.to_rfc3339(),
             updated: value.updated.to_rfc3339(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::obj_model::client::test_fixtures::ClientBuilder;
+    use crate::obj_model::client_display::ClientDisplay;
+
+    #[test]
+    fn a_listed_client_carries_its_rp_id_and_display() {
+        let listing = ClientListing {
+            client: ClientBuilder::new()
+                .with_client_id("gateway".into())
+                .with_rp_id("tacc".into())
+                .build(),
+            display: Some(ClientDisplay {
+                client_id: "gateway".into(),
+                description: Some("A gateway".into()),
+                uri: Some("https://gateway.example.org/".into()),
+            }),
+        };
+
+        let client = Client::from(listing);
+
+        assert_eq!(client.id, "gateway");
+        assert_eq!(client.rp_id.as_deref(), Some("tacc"));
+        assert_eq!(client.uri.as_deref(), Some("https://gateway.example.org/"));
+    }
+
+    #[test]
+    fn a_client_without_a_provider_has_a_null_rp_id() {
+        let client = Client::from(ClientBuilder::new().build());
+        assert_eq!(client.rp_id, None);
     }
 }

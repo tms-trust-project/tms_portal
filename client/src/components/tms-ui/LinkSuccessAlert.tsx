@@ -27,30 +27,56 @@ import { Spinner } from "@/components/ui/spinner"
 import { DelegationCard } from "./DelegationsListing"
 import { clearLinkState } from "@/lib/linkState"
 
+// the delegation to offer, when it doesn't come from the url: a client picked on a
+// provider's card, for that provider and account
+export type DelegationTarget = {
+  clientName: string
+  returnUri?: string
+  providerId: string
+  providerName?: string
+  rpAccount: string
+}
+
 export function LinkSuccessAlert({
   trigger,
+  target,
+  open,
+  onOpenChange,
 }: {
   trigger?: React.ReactElement
+  target?: DelegationTarget
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }) {
   // read once: once the delegation succeeds the link state leaves the url (below), and the
   // open dialog must keep showing the same link and its way back to the gateway
   const currentClientState = useClientState()
-  const [{ clientName, returnUri, providerId, providerName, hasLinkSuccess }] =
-    useState(currentClientState)
+  const [urlState] = useState(currentClientState)
+  const { clientName, returnUri, providerId, providerName } = target ?? urlState
+  const hasLinkSuccess = !target && urlState.hasLinkSuccess
 
-  const [isOpen, setIsOpen] = useState(!trigger && hasLinkSuccess)
+  const [ownOpen, setOwnOpen] = useState(!trigger && hasLinkSuccess)
+  const isOpen = open ?? ownOpen
+  const setIsOpen = onOpenChange ?? setOwnOpen
 
   const { data: delegations } = useListDelegations()
   const { data: linkedProviders } = useListProviderLinks()
+  // a target names the account; the url's link is the provider's most recent login
   const mostRecentProvider = linkedProviders
-    ?.filter((provider) => provider.rp_id === providerId)
+    ?.filter(
+      (provider) =>
+        provider.rp_id === providerId &&
+        (!target || provider.rp_account === target.rpAccount)
+    )
     .sort(
       (left, right) =>
         Date.parse(right.last_login) - Date.parse(left.last_login)
     )[0]
   const existingDelegation = delegations?.find(
     (delegation) =>
-      delegation.client_name === clientName && delegation.rp_id === providerId
+      delegation.client_name === clientName &&
+      delegation.rp_id === providerId &&
+      (!target || delegation.rp_account === target.rpAccount)
   )
 
   const { mutate, isSuccess, isError, isPending } = useDelegateProvider({
@@ -60,8 +86,8 @@ export function LinkSuccessAlert({
   })
   // the delegation is done, so a reload shouldn't offer it again
   useEffect(() => {
-    if (isSuccess) clearLinkState({ returnUri, clientName })
-  }, [isSuccess, returnUri, clientName])
+    if (isSuccess && !target) clearLinkState({ returnUri, clientName })
+  }, [isSuccess, returnUri, clientName, target])
   // the delegation needs the client and the account; the return uri is optional: a client
   // that didn't pass one in gets no "Return to Science Gateway" button
   if (!mostRecentProvider || !clientName) return null
@@ -75,7 +101,9 @@ export function LinkSuccessAlert({
       {trigger && <AlertDialogTrigger render={trigger} />}
       <AlertDialogContent className="data-[size=default]:sm:max-w-xl">
         <AlertDialogHeader>
-          <AlertDialogTitle>Authentication Successful</AlertDialogTitle>
+          <AlertDialogTitle>
+            {target ? "Delegate Access" : "Authentication Successful"}
+          </AlertDialogTitle>
           <AlertDialogDescription>
             You can now delegate access to resources at{" "}
             {providerName ?? "this provider"} so that they are available to user{" "}

@@ -113,6 +113,7 @@ const clientsStub = {
   result: [
     {
       id: "linktest",
+      rp_id: "tacc",
       name: "Link Test",
       description: "The science gateway for the XYZ project.",
       uri: "http://localhost:8000",
@@ -123,6 +124,7 @@ const clientsStub = {
     {
       // not in the server's clients configuration file
       id: "tms",
+      rp_id: null,
       name: "Tms Service",
       description: null,
       uri: null,
@@ -132,6 +134,7 @@ const clientsStub = {
     },
     {
       id: "retired",
+      rp_id: "tacc",
       name: "Retired Gateway",
       description: "A gateway that has been switched off.",
       uri: "http://localhost:8001",

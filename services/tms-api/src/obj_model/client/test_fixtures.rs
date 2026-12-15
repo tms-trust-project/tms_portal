@@ -10,6 +10,7 @@ pub struct ClientBuilder {
     enabled: Option<bool>,
     created: Option<DateTime<Utc>>,
     updated: Option<DateTime<Utc>>,
+    rp_id: Option<String>,
 }
 
 impl ClientBuilder {
@@ -22,6 +23,7 @@ impl ClientBuilder {
             enabled: None,
             created: None,
             updated: None,
+            rp_id: None,
         }
     }
 
@@ -60,6 +62,11 @@ impl ClientBuilder {
         self
     }
 
+    pub fn with_rp_id(mut self, rp_id: String) -> Self {
+        self.rp_id = Some(rp_id);
+        self
+    }
+
     pub fn build(&self) -> Client {
         let now = Utc::now();
 
@@ -74,6 +81,7 @@ impl ClientBuilder {
             enabled: self.enabled.unwrap_or(true),
             created: self.created.unwrap_or(now),
             updated: self.updated.unwrap_or(now),
+            rp_id: self.rp_id.clone(),
         }
     }
 }

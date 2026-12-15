@@ -8,8 +8,22 @@ import {
   CardDescription,
 } from "@/components/ui/card"
 
-import { Building2, Settings, UserRound } from "lucide-react"
+import { useState } from "react"
+import { Building2, ChevronDown, Settings, UserRound } from "lucide-react"
 import { type ProviderLink, useClientState } from "@/tms-hooks"
+import {
+  clientsForProvider,
+  useListClients,
+  type TClient,
+} from "@/tms-hooks/useListClients"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { UnlinkButton } from "./UnlinkButton"
 import { LinkSuccessAlert } from "./LinkSuccessAlert"
 import { Button } from "../ui/button"
@@ -56,6 +70,7 @@ export function ProviderCard({
                 }
               />
             )}{" "}
+            <SelectClientMenu provider={provider} />
           </h2>
 
           <p className="text-sm text-muted-foreground">
@@ -66,5 +81,76 @@ export function ProviderCard({
         {children}
       </CardContent>
     </Card>
+  )
+}
+
+/*
+Delegates this provider link to a client: the enabled clients registered for the provider
+(clients.rp_id).  Picking one opens the delegation dialog for that client and this card's
+account.  The server only delegates after a recent login to the provider, so an old link
+may have to be refreshed first (the dialog then reports the error).
+ */
+function SelectClientMenu({ provider }: { provider: ProviderLink }) {
+  const { data: clients, isPending, isError } = useListClients()
+  const providerClients = clientsForProvider(clients, provider.rp_id)
+  const [picked, setPicked] = useState<TClient | null>(null)
+
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button variant="outline" size="sm" className="ml-1">
+              Select Client <ChevronDown />
+            </Button>
+          }
+        />
+        <DropdownMenuContent className="w-fit">
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Delegate to a client</DropdownMenuLabel>
+            {isPending && (
+              <DropdownMenuItem disabled>Loading clients…</DropdownMenuItem>
+            )}
+            {isError && (
+              <DropdownMenuItem disabled>
+                The clients couldn&apos;t be loaded
+              </DropdownMenuItem>
+            )}
+            {!isPending && !isError && providerClients.length === 0 && (
+              <DropdownMenuItem disabled>
+                No clients are registered for this provider
+              </DropdownMenuItem>
+            )}
+            {providerClients.map((client) => (
+              <DropdownMenuItem
+                key={client.id}
+                onClick={() => setPicked(client)}
+              >
+                {client.name}
+                {client.uri && (
+                  <span className="text-muted-foreground"> ({client.uri})</span>
+                )}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {picked && (
+        <LinkSuccessAlert
+          key={picked.id}
+          target={{
+            clientName: picked.name,
+            returnUri: picked.uri ?? undefined,
+            providerId: provider.rp_id,
+            providerName: provider.resource_provider_name,
+            rpAccount: provider.rp_account,
+          }}
+          open
+          onOpenChange={(open) => {
+            if (!open) setPicked(null)
+          }}
+        />
+      )}
+    </>
   )
 }

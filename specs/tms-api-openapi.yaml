@@ -963,6 +963,14 @@ components:
           description: The client's client_id, the id the other /clients routes take.
         name:
           type: string
+        rp_id:
+          type:
+          - string
+          - 'null'
+          description: |-
+            The resource provider the client is registered for (clients.rp_id); null when it
+            isn't registered for one.  The portal offers a client for delegation only on the
+            card of the provider it's registered for.
         updated:
           type: string
         uri:
