@@ -60,7 +60,7 @@ describe("link identity modal", () => {
       await screen.findByText(/TACC Resource Provider/i)
     ).toBeInTheDocument()
 
-    // the way back is on the page, not in the dialog
+    // the way back is on the provider card's delegations, not in the dialog
     expect(
       screen.queryByRole("button", { name: "Open Linked Gateway" })
     ).not.toBeInTheDocument()

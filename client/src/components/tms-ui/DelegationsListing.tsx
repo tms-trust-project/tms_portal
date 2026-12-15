@@ -2,7 +2,7 @@ import React from "react"
 import { useMutationState } from "@tanstack/react-query"
 import {
   deleteDelegationKey,
-  revokeErrorMessage,
+  requestErrorMessage,
   useClientState,
   useDeleteDelegation,
   useListDelegations,
@@ -50,9 +50,8 @@ function useClientGatewayUri(
   return gatewayUriFromRedirects(details?.allowed_redirects) ?? "none"
 }
 
-// revocable: false leaves out Revoke and returnable: false leaves out Open Linked Client
-// Gateway (or its "no URI" note), both for the delegation dialog, which only confirms the delegation; both are on
-// the provider's card
+// revocable: false leaves out Revoke, and returnable: false leaves out Open Linked Gateway
+// (or its no-URI note); the delegation dialog passes both
 export function DelegationCard({
   delegation,
   revocable = true,
@@ -128,7 +127,7 @@ export function DelegationCard({
             <AlertTitle>Revoke failed</AlertTitle>
             <AlertDescription>
               The delegation to {delegation.client_name} couldn't be revoked (
-              {revokeErrorMessage(error)}).
+              {requestErrorMessage(error)}).
             </AlertDescription>
           </Alert>
         )}
@@ -254,7 +253,7 @@ function RevokedWithErrorNotices({
       <AlertTitle>Revoke reported an error</AlertTitle>
       <AlertDescription>
         Revoking the delegation to {meta?.clientName} failed (
-        {revokeErrorMessage(error)}), but it&apos;s no longer on record, so it
+        {requestErrorMessage(error)}), but it&apos;s no longer on record, so it
         was revoked.
       </AlertDescription>
       <AlertAction>

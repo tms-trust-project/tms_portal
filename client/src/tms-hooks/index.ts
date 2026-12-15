@@ -11,7 +11,7 @@ export { useClientState } from "./useClientState"
 export {
   useDeleteDelegation,
   deleteDelegationKey,
-  revokeErrorMessage,
+  requestErrorMessage,
   type DeleteDelegationMeta,
 } from "./useDeleteDelegation"
 export type { Resource } from "./useListResources"

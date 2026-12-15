@@ -3,7 +3,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Spinner } from "@/components/ui/spinner"
 
 import { CircleAlert, Unplug } from "lucide-react"
-import { revokeErrorMessage, useUnlinkProvider } from "@/tms-hooks"
+import { requestErrorMessage, useUnlinkProvider } from "@/tms-hooks"
 
 /*
 Disconnect removes the provider link.  The list refreshes either way; a link that's still
@@ -31,7 +31,7 @@ export function UnlinkButton({
           <AlertTitle>Disconnect failed</AlertTitle>
           <AlertDescription>
             The provider couldn&apos;t be disconnected (
-            {revokeErrorMessage(error)}).
+            {requestErrorMessage(error)}).
           </AlertDescription>
         </Alert>
       )}

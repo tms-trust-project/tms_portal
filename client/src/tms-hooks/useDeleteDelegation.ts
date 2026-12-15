@@ -46,8 +46,8 @@ export const useDeleteDelegation = ({
   })
 }
 
-// a short reason for a failed revoke, for the alerts that report it
-export function revokeErrorMessage(error: unknown): string {
+// a short reason for a failed request (revoke, disconnect), for the alerts that report it
+export function requestErrorMessage(error: unknown): string {
   if (isAxiosError(error)) {
     if (!error.response) return "the server didn't answer"
     const { status, statusText } = error.response

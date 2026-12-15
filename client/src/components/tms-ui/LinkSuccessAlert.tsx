@@ -31,7 +31,6 @@ import { clearLinkState } from "@/lib/linkState"
 // provider's card, for that provider and account
 export type DelegationTarget = {
   clientName: string
-  returnUri?: string
   providerId: string
   providerName?: string
   rpAccount: string
@@ -49,10 +48,12 @@ export function LinkSuccessAlert({
   onOpenChange?: (open: boolean) => void
 }) {
   // read once: once the delegation succeeds the link state leaves the url (below), and the
-  // open dialog must keep showing the same link and its way back to the gateway
+  // open dialog must keep showing the same link and client
   const currentClientState = useClientState()
   const [urlState] = useState(currentClientState)
-  const { clientName, returnUri, providerId, providerName } = target ?? urlState
+  const { clientName, providerId, providerName } = target ?? urlState
+  // only a gateway visit (the url) names a gateway to return to
+  const returnUri = target ? undefined : urlState.returnUri
   const hasLinkSuccess = !target && urlState.hasLinkSuccess
 
   const [ownOpen, setOwnOpen] = useState(!trigger && hasLinkSuccess)
@@ -89,7 +90,8 @@ export function LinkSuccessAlert({
     if (isSuccess && !target) clearLinkState({ returnUri, clientName })
   }, [isSuccess, returnUri, clientName, target])
   // the delegation needs the client and the account; the return uri only names the
-  // gateway in the text (the way back is the page's Open Linked Gateway button)
+  // gateway in the text (the way back is the Open Linked Gateway button on the provider
+  // card's delegations)
   if (!mostRecentProvider || !clientName) return null
 
   // useClientState only returns an absolute http(s) returnUri, so this can't throw
