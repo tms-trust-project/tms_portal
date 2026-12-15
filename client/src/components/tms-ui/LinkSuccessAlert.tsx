@@ -6,6 +6,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import {
@@ -15,29 +16,66 @@ import {
   AlertTitle,
 } from "@/components/ui/alert"
 import { CheckCircle2Icon, InfoIcon } from "lucide-react"
-import { useState } from "react"
+import React, { useEffect, useState } from "react"
 import { useDelegateProvider } from "@/tms-hooks/useDelegate"
-import { useListDelegations, useListProviderLinks } from "@/tms-hooks"
+import {
+  useClientState,
+  useListDelegations,
+  useListProviderLinks,
+} from "@/tms-hooks"
 import { Spinner } from "@/components/ui/spinner"
 import { DelegationCard } from "./DelegationsListing"
-import { readLinkState } from "@/lib/linkState"
+import { clearLinkState } from "@/lib/linkState"
 
-export function LinkSuccessAlert() {
-  const linkState = readLinkState(window.location.search)
-  const { clientName, providerId, providerName, returnUri } = linkState ?? {}
-  const [isOpen, setIsOpen] = useState(linkState?.result === "success")
+// a client picked on a provider card
+export type DelegationTarget = {
+  clientName: string
+  providerId: string
+  providerName?: string
+  rpAccount: string
+}
+
+export function LinkSuccessAlert({
+  trigger,
+  target,
+  open,
+  onOpenChange,
+}: {
+  trigger?: React.ReactElement
+  target?: DelegationTarget
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+}) {
+  // read once: the link state leaves the url after delegating
+  const currentClientState = useClientState()
+  const [urlState] = useState(currentClientState)
+  const { clientName, providerId, providerName } = target ?? urlState
+  // only a gateway visit (the url) names a gateway to return to
+  const returnUri = target ? undefined : urlState.returnUri
+  const hasLinkSuccess = !target && urlState.hasLinkSuccess
+
+  const [ownOpen, setOwnOpen] = useState(!trigger && hasLinkSuccess)
+  const isOpen = open ?? ownOpen
+  const setIsOpen = onOpenChange ?? setOwnOpen
 
   const { data: delegations } = useListDelegations()
   const { data: linkedProviders } = useListProviderLinks()
+  // a target names the account; the url's link is the provider's most recent login
   const mostRecentProvider = linkedProviders
-    ?.filter((provider) => provider.rp_id === providerId)
+    ?.filter(
+      (provider) =>
+        provider.rp_id === providerId &&
+        (!target || provider.rp_account === target.rpAccount)
+    )
     .sort(
       (left, right) =>
         Date.parse(right.last_login) - Date.parse(left.last_login)
     )[0]
   const existingDelegation = delegations?.find(
     (delegation) =>
-      delegation.client_name === clientName && delegation.rp_id === providerId
+      delegation.client_name === clientName &&
+      delegation.rp_id === providerId &&
+      (!target || delegation.rp_account === target.rpAccount)
   )
 
   const { mutate, isSuccess, isError, isPending } = useDelegateProvider({
@@ -45,20 +83,30 @@ export function LinkSuccessAlert() {
     providerId: providerId ?? "",
     providerAccount: mostRecentProvider?.rp_account ?? "",
   })
-  if (!mostRecentProvider || !returnUri || !clientName) return null
+  // the delegation is done, so a reload shouldn't offer it again
+  useEffect(() => {
+    if (isSuccess && !target) clearLinkState({ returnUri, clientName })
+  }, [isSuccess, returnUri, clientName, target])
+  // the return uri only names the gateway in the text
+  if (!mostRecentProvider || !clientName) return null
 
-  const returnOrigin = new URL(returnUri).origin
+  // useClientState only returns an absolute http(s) returnUri, so this can't throw
+  const returnOrigin = returnUri ? new URL(returnUri).origin : undefined
   const confirmDelegation = () => mutate()
 
   return (
     <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
+      {trigger && <AlertDialogTrigger render={trigger} />}
       <AlertDialogContent className="data-[size=default]:sm:max-w-xl">
         <AlertDialogHeader>
-          <AlertDialogTitle>Authentication Successful</AlertDialogTitle>
+          <AlertDialogTitle>
+            {target ? "Delegate Access" : "Authentication Successful"}
+          </AlertDialogTitle>
           <AlertDialogDescription>
             You can now delegate access to resources at{" "}
             {providerName ?? "this provider"} so that they are available to user{" "}
-            {mostRecentProvider.rp_account} at {clientName} ({returnOrigin}).{" "}
+            {mostRecentProvider.rp_account} at {clientName}
+            {returnOrigin && ` (${returnOrigin})`}.{" "}
             <strong>
               This action will permit the client to submit jobs and manage data
               on your behalf.
@@ -77,7 +125,11 @@ export function LinkSuccessAlert() {
         )}
 
         {existingDelegation && (
-          <DelegationCard delegation={existingDelegation} />
+          <DelegationCard
+            delegation={existingDelegation}
+            revocable={false}
+            returnable={false}
+          />
         )}
 
         {!existingDelegation && (
@@ -103,10 +155,6 @@ export function LinkSuccessAlert() {
 
         <AlertDialogFooter>
           <AlertDialogCancel>Close Dialog</AlertDialogCancel>
-          <Button
-            nativeButton={false}
-            render={<a href={returnUri}>Return to Science Gateway</a>}
-          />
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

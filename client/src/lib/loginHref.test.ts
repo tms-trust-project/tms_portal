@@ -32,4 +32,35 @@ describe("loginHref", () => {
     expect(search.get("institution")).toBe("a&idp_id=other")
     expect(search.getAll("idp_id")).toEqual(["globus_idp"])
   })
+
+  test("passes a gateway's return uri and client name on to the login", () => {
+    const search = params(
+      loginHref("utexas", undefined, {
+        returnUri: "https://gateway.example/jobs/?mode=a&b=c",
+        clientName: "Link Test",
+      })
+    )
+    expect(search.get("client_return_uri")).toBe(
+      "https://gateway.example/jobs/?mode=a&b=c"
+    )
+    expect(search.get("client_name")).toBe("Link Test")
+    expect(search.get("redirect_uri")).toBe(__REDIRECT_URI__)
+    expect(search.getAll("idp_id")).toEqual(["globus_idp"])
+  })
+
+  test("passes a client name without a return uri", () => {
+    const search = params(
+      loginHref("utexas", undefined, { clientName: "Link Test" })
+    )
+    expect(search.get("client_name")).toBe("Link Test")
+    expect(search.has("client_return_uri")).toBe(false)
+  })
+
+  test("drops a return uri without a client name, which the server would refuse", () => {
+    const search = params(
+      loginHref("utexas", undefined, { returnUri: "https://gateway.example/" })
+    )
+    expect(search.has("client_return_uri")).toBe(false)
+    expect(search.has("client_name")).toBe(false)
+  })
 })

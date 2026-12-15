@@ -88,19 +88,16 @@ impl DelegationRepository for PostgresDelegationRepository {
         tms_identity: &str,
         client_id: &str,
         delegation_id: i32,
-    ) -> anyhow::Result<Delegation> {
-        // on conflict do update ... really does nothing, but it ensures that a record is returned
-        let row = query("DELETE FROM delegations dlgs USING clients cl WHERE dlgs.client_id = cl.client_id AND dlgs.tms_identity=$1 AND dlgs.client_id=$2 AND dlgs.id=$3 RETURNING *")
-            .bind(tms_identity)
-            .bind(client_id)
-            .bind(delegation_id)
-            .fetch_one(&self.db_pool)
-            .await.map_err(|error| match error {
-                sqlx::Error::RowNotFound => NotFound(format!("Deletgation id {} not found for client/identity", delegation_id)).into(),
-                _ => anyhow::anyhow!(error),
-            })?;
+    ) -> anyhow::Result<()> {
+        let result =
+            query("DELETE FROM delegations WHERE tms_identity = $1 AND client_id = $2 AND id = $3")
+                .bind(tms_identity)
+                .bind(client_id)
+                .bind(delegation_id)
+                .execute(&self.db_pool)
+                .await?;
 
-        Ok(Delegation::from(&row))
+        Ok(())
     }
 }
 

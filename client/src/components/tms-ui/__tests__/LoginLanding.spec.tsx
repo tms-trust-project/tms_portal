@@ -260,3 +260,39 @@ describe("LoginLanding for another app's OAuth2 login", () => {
     )
   })
 })
+
+describe("LoginLanding for a gateway's link and delegation", () => {
+  const visit = (url: string) => window.history.replaceState(null, "", url)
+  afterEach(() => visit("/"))
+
+  const returnUri = "https://gateway.example/jobs/?mode=link"
+
+  test("keeps the gateway's return uri and client name through the login", async () => {
+    visit(
+      `/?client_return_uri=${encodeURIComponent(returnUri)}&client_name=Link%20Test`
+    )
+    renderWithQueryClient(<LoginLanding />)
+
+    await screen.findByLabelText("Institution")
+    const search = new URL(
+      loginLink().getAttribute("href") ?? "",
+      "http://localhost"
+    ).searchParams
+    expect(search.get("institution")).toBe("utexas")
+    expect(search.get("client_return_uri")).toBe(returnUri)
+    expect(search.get("client_name")).toBe("Link Test")
+  })
+
+  test("drops a return uri that isn't an absolute http(s) url", async () => {
+    visit("/?client_return_uri=javascript%3Aalert(1)&client_name=Link%20Test")
+    renderWithQueryClient(<LoginLanding />)
+
+    await screen.findByLabelText("Institution")
+    const search = new URL(
+      loginLink().getAttribute("href") ?? "",
+      "http://localhost"
+    ).searchParams
+    expect(search.has("client_return_uri")).toBe(false)
+    expect(search.get("client_name")).toBe("Link Test")
+  })
+})

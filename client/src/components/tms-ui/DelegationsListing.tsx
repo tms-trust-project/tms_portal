@@ -1,7 +1,12 @@
 import React from "react"
+import { useMutationState } from "@tanstack/react-query"
 import {
+  deleteDelegationKey,
+  requestErrorMessage,
+  useClientState,
   useDeleteDelegation,
   useListDelegations,
+  type DeleteDelegationMeta,
   type Delegation,
 } from "@/tms-hooks"
 import {
@@ -14,19 +19,59 @@ import {
 } from "@/components/ui/card"
 
 import { Badge } from "@/components/ui/badge"
-import { Alert, AlertDescription, AlertTitle } from "../ui/alert"
-import { InfoIcon, Unplug } from "lucide-react"
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "../ui/alert"
+import { CircleAlert, InfoIcon, Unplug, X } from "lucide-react"
+import {
+  gatewayUriFromRedirects,
+  useClientDetails,
+} from "@/tms-hooks/useListClients"
 import { Button } from "../ui/button"
+import { Spinner } from "../ui/spinner"
 
-export function DelegationCard({ delegation }: { delegation: Delegation }) {
+// the gateway's return uri for its own client, else the client's first http(s) redirect
+function useClientGatewayUri(
+  delegation: Delegation
+): string | "none" | "unknown" {
+  const { returnUri: gatewayReturnUri, clientName } = useClientState()
+  const fromGateway =
+    gatewayReturnUri && clientName === delegation.client_name
+      ? gatewayReturnUri
+      : undefined
+  const { data: details, isSuccess } = useClientDetails(
+    delegation.client_id,
+    !fromGateway
+  )
+  if (fromGateway) return fromGateway
+  if (!isSuccess) return "unknown"
+  return gatewayUriFromRedirects(details?.allowed_redirects) ?? "none"
+}
+
+// the delegation dialog passes revocable and returnable false
+export function DelegationCard({
+  delegation,
+  revocable = true,
+  returnable = true,
+}: {
+  delegation: Delegation
+  revocable?: boolean
+  returnable?: boolean
+}) {
   const expiration = new Date(delegation.expires_at)
   const hasValidExpiration = !Number.isNaN(expiration.getTime())
   const [currentDate] = React.useState(() => Date.now())
   const expired = hasValidExpiration && expiration.getTime() < currentDate
-  const { mutate: deleteDelegation } = useDeleteDelegation({
+  const {
+    mutate: deleteDelegation,
+    isPending,
+    isError,
+    error,
+  } = useDeleteDelegation({
     clientName: delegation.client_name,
     id: delegation.id,
+    rpId: delegation.rp_id,
   })
+  const gatewayUri = useClientGatewayUri(delegation)
+  const showGateway = returnable && gatewayUri !== "unknown"
 
   return (
     <Card className="w-full">
@@ -38,19 +83,48 @@ export function DelegationCard({ delegation }: { delegation: Delegation }) {
           </Badge>
         </div>
 
-        <CardAction className="flex items-center gap-2">
-          <Button
-            variant="destructive"
-            size="sm"
-            onClick={() => deleteDelegation()}
-          >
-            <Unplug className="mr-2 size-4" />
-            Revoke
-          </Button>
-        </CardAction>
+        {(revocable || showGateway) && (
+          <CardAction className="flex items-center gap-2">
+            {showGateway &&
+              (gatewayUri === "none" ? (
+                <p className="text-xs text-muted-foreground italic">
+                  Client has no specified URI.
+                </p>
+              ) : (
+                <Button
+                  size="sm"
+                  className="bg-green-600 text-white hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-600"
+                  nativeButton={false}
+                  render={<a href={gatewayUri}>Open Linked Gateway</a>}
+                />
+              ))}
+            {revocable && (
+              <Button
+                variant="destructive"
+                size="sm"
+                disabled={isPending}
+                onClick={() => deleteDelegation()}
+              >
+                {isPending ? <Spinner /> : <Unplug className="mr-2 size-4" />}
+                Revoke
+              </Button>
+            )}
+          </CardAction>
+        )}
       </CardHeader>
 
-      <CardContent>
+      <CardContent className="space-y-3">
+        {/* still listed after a refresh, so the revoke didn't happen */}
+        {isError && (
+          <Alert variant="destructive">
+            <CircleAlert />
+            <AlertTitle>Revoke failed</AlertTitle>
+            <AlertDescription>
+              The delegation to {delegation.client_name} couldn't be revoked (
+              {requestErrorMessage(error)}).
+            </AlertDescription>
+          </Alert>
+        )}
         {/* <div className="flex flex-col gap-3 text-sm sm:flex-row sm:gap-6"> */}
         <div className="flex flex-wrap gap-6">
           {[
@@ -83,26 +157,102 @@ function formatDate(value: string) {
       }).format(date)
 }
 
-export function DelegationsListing() {
-  const { data: delegations } = useListDelegations()
+// a provider card's delegations; without filters, all of them
+export function DelegationsListing({
+  providerId,
+  rpAccount,
+}: {
+  providerId?: string
+  rpAccount?: string
+} = {}) {
+  const { data: allDelegations } = useListDelegations()
+  const delegations = allDelegations?.filter(
+    (delegation) =>
+      (providerId === undefined || delegation.rp_id === providerId) &&
+      (rpAccount === undefined || delegation.rp_account === rpAccount)
+  )
 
   if (!delegations) return null
+  const revokeNotices = (
+    <RevokedWithErrorNotices
+      providerId={providerId}
+      listedIds={new Set(allDelegations?.map((d) => d.id))}
+    />
+  )
   if (delegations.length === 0)
     return (
-      <Alert>
-        <InfoIcon />
-        <AlertTitle>No current delegations</AlertTitle>
-        <AlertDescription>
-          According to our records, you have not delegated access to resources
-          from this provider.
-        </AlertDescription>
-      </Alert>
+      <>
+        {revokeNotices}
+        <Alert>
+          <InfoIcon />
+          <AlertTitle>No current delegations</AlertTitle>
+          <AlertDescription>
+            According to our records, you have not delegated access to resources
+            from this provider.
+          </AlertDescription>
+        </Alert>
+      </>
     )
   return (
-    <ul>
-      {delegations?.map((d) => (
-        <DelegationCard key={d.id} delegation={d} />
-      ))}
-    </ul>
+    <>
+      {revokeNotices}
+      <ul>
+        {delegations.map((d) => (
+          <DelegationCard key={d.id} delegation={d} />
+        ))}
+      </ul>
+    </>
   )
+}
+
+// failed revokes whose delegation is gone anyway (revoked, then errored)
+function RevokedWithErrorNotices({
+  providerId,
+  listedIds,
+}: {
+  providerId?: string
+  listedIds: Set<number>
+}) {
+  const failedRevokes = useMutationState({
+    filters: { mutationKey: deleteDelegationKey, status: "error" },
+    select: (mutation) => ({
+      meta: mutation.meta as DeleteDelegationMeta | undefined,
+      error: mutation.state.error,
+      submittedAt: mutation.state.submittedAt,
+    }),
+  })
+  const [dismissed, setDismissed] = React.useState<Set<number>>(new Set())
+
+  const notices = failedRevokes.filter(
+    ({ meta, submittedAt }) =>
+      meta &&
+      !listedIds.has(meta.id) &&
+      (providerId === undefined || meta.rpId === providerId) &&
+      !dismissed.has(submittedAt)
+  )
+  if (notices.length === 0) return null
+
+  return notices.map(({ meta, error, submittedAt }) => (
+    <Alert key={submittedAt} variant="destructive" className="mb-2">
+      <CircleAlert />
+      <AlertTitle>Revoke reported an error</AlertTitle>
+      <AlertDescription>
+        Revoking the delegation to {meta?.clientName} failed (
+        {requestErrorMessage(error)}), but it&apos;s no longer on record, so it
+        was revoked.
+      </AlertDescription>
+      <AlertAction>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Dismiss"
+          onClick={() =>
+            setDismissed((previous) => new Set(previous).add(submittedAt))
+          }
+        >
+          <X />
+        </Button>
+      </AlertAction>
+    </Alert>
+  ))
 }

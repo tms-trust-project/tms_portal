@@ -9,7 +9,8 @@ export const useUnlinkProvider = ({ id }: { id: number }) => {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: () => deleteProviderLink({ id }),
-    onSuccess: () => {
+    // after a failure too, so the list shows what's on record
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["providerLinks"] })
     },
   })

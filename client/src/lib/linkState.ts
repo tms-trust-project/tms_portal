@@ -26,11 +26,18 @@ export function readLinkState(search: string): LinkState | null {
   }
 }
 
-// drops ?state= from the address bar, so a reload doesn't report the link again
-export function clearLinkState() {
+// drop ?state=, keeping the gateway as client_return_uri and client_name
+export function clearLinkState({
+  returnUri,
+  clientName,
+}: { returnUri?: string; clientName?: string } = {}) {
   const url = new URL(window.location.href)
   if (!url.searchParams.has("state")) return
   url.searchParams.delete("state")
+  if (returnUri && !url.searchParams.has("client_return_uri"))
+    url.searchParams.set("client_return_uri", returnUri)
+  if (clientName && !url.searchParams.has("client_name"))
+    url.searchParams.set("client_name", clientName)
   window.history.replaceState(window.history.state, "", url)
 }
 

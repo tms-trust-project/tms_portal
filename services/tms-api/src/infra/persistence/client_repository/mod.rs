@@ -87,6 +87,7 @@ impl From<&PgRow> for Client {
         }
     }
 }
+
 pub async fn get_client_by_id<'a>(
     tx: &mut PgTransaction<'a>,
     client_id: &str,
@@ -103,6 +104,7 @@ pub async fn get_client_by_id<'a>(
         })?;
     Ok(Client::from(&row))
 }
+
 pub async fn get_client_by_name(db_pool: &PgPool, client_name: &str) -> anyhow::Result<Client> {
     let row = query("select * from clients where name = $1")
         .bind(client_name)
@@ -116,6 +118,7 @@ pub async fn get_client_by_name(db_pool: &PgPool, client_name: &str) -> anyhow::
         })?;
     Ok(Client::from(&row))
 }
+
 pub async fn get_client_by_credentials<'a>(
     tx: &mut PgTransaction<'a>,
     client_id: &str,

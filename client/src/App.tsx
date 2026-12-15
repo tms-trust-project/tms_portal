@@ -33,7 +33,10 @@ function ProviderCardList() {
 
   return providerList.map((provider) => (
     <ProviderCard key={`${provider.id}`} provider={provider}>
-      <DelegationsListing />
+      <DelegationsListing
+        providerId={provider.rp_id}
+        rpAccount={provider.rp_account}
+      />
       {/* <ResourceCardSelector providerId={provider.resource_provider_id} /> */}
     </ProviderCard>
   ))

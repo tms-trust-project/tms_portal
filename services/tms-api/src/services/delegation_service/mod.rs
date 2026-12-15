@@ -120,14 +120,7 @@ impl DelegationService {
         ctx: &SecurityContext,
         client_name: &str,
         delegation_id: i32,
-    ) -> anyhow::Result<Delegation> {
-        // I feel like we don't need a recent auth for this ...  but I could be wrong
-        // // First check that the rp_id/rp_account are linked, enabled, and not expired
-        // let _ = match ensure_recent_rp_login(&mut tx, tms_identity, rp_account, rp_id, configuration.delegation_policy_config.delegation_max_mins_since_login).await {
-        //     Ok(recent_login) => Some(recent_login),
-        //     Err(e) => return Err(e.into()),
-        // };
-
+    ) -> anyhow::Result<()> {
         let client = self.client_repo.get_by_name(client_name).await?;
         if !ctx.client_is_authorized(&client.client_id) {
             return Err(BadRequest(format!(
@@ -137,12 +130,12 @@ impl DelegationService {
             .into());
         }
 
-        let delegation = self
+        self
             .delegation_repo
             .delete(&ctx.tms_identity, &client.client_id, delegation_id)
             .await?;
 
-        Ok(delegation)
+        Ok(())
     }
 }
 

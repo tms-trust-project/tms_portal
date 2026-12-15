@@ -60,9 +60,10 @@ describe("LinkSuccessAlert", () => {
     expect(
       screen.getByRole("button", { name: /Confirm Delegation/i })
     ).toBeInTheDocument()
+    // the way back is on the provider card's delegations, not in the dialog
     expect(
-      screen.getByRole("button", { name: "Return to Science Gateway" })
-    ).toHaveAttribute("href", returnUri)
+      screen.queryByRole("button", { name: "Open Linked Gateway" })
+    ).not.toBeInTheDocument()
   })
 
   test("uses a generic provider label when no name is supplied", async () => {
@@ -82,6 +83,10 @@ describe("LinkSuccessAlert", () => {
     expect(
       screen.queryByRole("button", { name: /Confirm Delegation/i })
     ).not.toBeInTheDocument()
+    // the dialog only confirms: revoking is on the provider's card
+    expect(
+      screen.queryByRole("button", { name: /Revoke/i })
+    ).not.toBeInTheDocument()
   })
 
   test("submits the selected provider account and shows success", async () => {
@@ -95,6 +100,43 @@ describe("LinkSuccessAlert", () => {
     expect(
       screen.queryByRole("button", { name: /Confirm Delegation/i })
     ).not.toBeInTheDocument()
+    // the new delegation's card is shown without Revoke
+    expect(await screen.findByText("Link Test")).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: /Revoke/i })
+    ).not.toBeInTheDocument()
+  })
+
+  test("drops the link state from the url once delegated, keeping the gateway", async () => {
+    renderAlert()
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Confirm Delegation/i })
+    )
+    expect(await screen.findByText("Delegation successful")).toBeInTheDocument()
+
+    const search = new URLSearchParams(window.location.search)
+    expect(search.has("state")).toBe(false)
+    expect(search.get("client_return_uri")).toBe(returnUri)
+    expect(search.get("client_name")).toBe("Link Test")
+    // the dialog keeps the link and shows the delegation, without the way back
+    expect(screen.getByText(/jarosenb@tacc/)).toBeInTheDocument()
+    expect(await screen.findByText("Link Test")).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: "Open Linked Gateway" })
+    ).not.toBeInTheDocument()
+  })
+
+  test("keeps the link state in the url until the delegation succeeds", async () => {
+    server.use(
+      http.post("/delegations", () => HttpResponse.json({}, { status: 500 }))
+    )
+    renderAlert()
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Confirm Delegation/i })
+    )
+    expect(await screen.findByText("Delegation Error")).toBeInTheDocument()
+
+    expect(new URLSearchParams(window.location.search).has("state")).toBe(true)
   })
 
   test("shows an error and retry action when delegation fails", async () => {
@@ -151,4 +193,59 @@ describe("LinkSuccessAlert", () => {
     expect(screen.getByText(/jarosenb_new@tacc/)).toBeInTheDocument()
     expect(screen.queryByText(/jarosenb_old@tacc/)).not.toBeInTheDocument()
   })
+
+  test("offers the delegation without a return button when the client passed no return uri", async () => {
+    renderAlert({ ...linkState, returnUri: undefined })
+
+    expect(
+      await screen.findByText("Authentication Successful")
+    ).toBeInTheDocument()
+    expect(screen.getByText(/jarosenb@tacc at Link Test\./)).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: /Confirm Delegation/i })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: "Open Linked Gateway" })
+    ).not.toBeInTheDocument()
+  })
+
+  test("keeps no return uri in the url after delegating without one", async () => {
+    renderAlert({ ...linkState, returnUri: undefined })
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Confirm Delegation/i })
+    )
+    expect(await screen.findByText("Delegation successful")).toBeInTheDocument()
+
+    const search = new URLSearchParams(window.location.search)
+    expect(search.has("state")).toBe(false)
+    expect(search.has("client_return_uri")).toBe(false)
+    expect(search.get("client_name")).toBe("Link Test")
+  })
+
+  test.each(["not a url", "javascript:alert(1)"])(
+    "drops a bad return uri, rather than crashing the page or linking to it: %s",
+    async (badUri) => {
+      window.history.replaceState(
+        {},
+        "",
+        `/?state=${encodeURIComponent(JSON.stringify({ ...linkState, returnUri: badUri }))}`
+      )
+      // a render error would unmount the sibling too, so it shows the page survived
+      renderWithQueryClient(
+        <>
+          <p>rest of the page</p>
+          <LinkSuccessAlert />
+        </>
+      )
+
+      expect(
+        await screen.findByText("Authentication Successful")
+      ).toBeInTheDocument()
+      expect(screen.getByText("rest of the page")).toBeInTheDocument()
+      expect(
+        screen.queryByRole("button", { name: "Open Linked Gateway" })
+      ).not.toBeInTheDocument()
+      expect(document.querySelector(`a[href="${badUri}"]`)).toBeNull()
+    }
+  )
 })

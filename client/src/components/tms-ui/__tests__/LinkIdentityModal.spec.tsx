@@ -42,6 +42,13 @@ function renderModal({
   return renderWithQueryClient(<LinkIdentityModal />).queryClient
 }
 
+// the state a provider's Connect/Refresh link carries through the provider's login
+function linkState(button: HTMLElement) {
+  const url = new URL(button.getAttribute("href") ?? "", window.location.origin)
+  expect(url.pathname).toBe("/resources/providers/authorize")
+  return JSON.parse(url.searchParams.get("state") ?? "null")
+}
+
 describe("link identity modal", () => {
   beforeEach(() => initializeCollections())
   afterEach(() => window.history.replaceState({}, "", "/"))
@@ -53,9 +60,10 @@ describe("link identity modal", () => {
       await screen.findByText(/TACC Resource Provider/i)
     ).toBeInTheDocument()
 
+    // the way back is on the provider card's delegations, not in the dialog
     expect(
-      screen.getByRole("button", { name: "Return to Science Gateway" })
-    ).toHaveAttribute("href", returnUri)
+      screen.queryByRole("button", { name: "Open Linked Gateway" })
+    ).not.toBeInTheDocument()
 
     expectAuthorizationHref(
       screen.getByRole("button", { name: /refresh/i }),
@@ -100,25 +108,27 @@ describe("link identity modal", () => {
     expect(await screen.findByRole("dialog")).toBeInTheDocument()
   })
 
-  test("a user who came straight to the portal can link a provider", async () => {
+  test("a user who came straight to the portal links without a client", async () => {
     window.history.replaceState({}, "", "/")
     renderWithQueryClient(<LinkIdentityModal />)
 
+    // a direct visit links without a client
     fireEvent.click(screen.getByRole("button", { name: /Add Provider/i }))
-    const refresh = await screen.findByRole("button", { name: /refresh/i })
-    const url = new URL(
-      refresh.getAttribute("href") ?? "",
-      window.location.origin
+    const state = linkState(
+      await screen.findByRole("button", { name: /refresh/i })
     )
-    expect(url.pathname).toBe("/resources/providers/authorize")
-    expect(url.searchParams.get("provider_id")).toBe("tacc")
-    const state = JSON.parse(url.searchParams.get("state") ?? "null")
     expect(state).toMatchObject({ result: "success", providerId: "tacc" })
     expect(state.clientName).toBeUndefined()
     expect(state.returnUri).toBeUndefined()
+    expect(screen.queryByText(/For client/)).not.toBeInTheDocument()
+    expect(screen.queryByRole("menuitem")).not.toBeInTheDocument()
+  })
+
+  test("names the url's client in the dialog", async () => {
+    renderModal()
     expect(
-      screen.queryByRole("button", { name: "Return to Science Gateway" })
-    ).not.toBeInTheDocument()
+      await screen.findByText(`For client ${clientName}`)
+    ).toBeInTheDocument()
   })
 
   test("ignores a state that isn't JSON", async () => {
@@ -128,5 +138,32 @@ describe("link identity modal", () => {
     expect(
       screen.getByRole("button", { name: /Add Provider/i })
     ).toBeInTheDocument()
+  })
+
+  test("ignores a return uri that isn't an http(s) url", async () => {
+    const queryClient = renderModal({ clientReturnUri: "javascript:alert(1)" })
+    await waitFor(() =>
+      expect(queryClient.getQueryData(["providerLinks"])).toBeDefined()
+    )
+
+    // no gateway to return to: the modal doesn't open itself or offer a return link
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: "Open Linked Gateway" })
+    ).not.toBeInTheDocument()
+    expect(document.querySelector('a[href^="javascript:"]')).toBeNull()
+  })
+
+  test("shows no return button for a client the gateway didn't pass a return uri for", async () => {
+    // a gateway that sends only its client_name
+    renderModal({ clientReturnUri: null })
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Add Provider/i })
+    )
+    expect(await screen.findByRole("dialog")).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: "Open Linked Gateway" })
+    ).not.toBeInTheDocument()
   })
 })

@@ -7,7 +7,13 @@ export { useListInstitutions } from "./useListInstitutions"
 export { useUnlinkProvider } from "./useUnlinkProvider"
 export { useDelegateProvider } from "./useDelegate"
 export { useListDelegations } from "./useListDelegations"
-export { useDeleteDelegation } from "./useDeleteDelegation"
+export { useClientState } from "./useClientState"
+export {
+  useDeleteDelegation,
+  deleteDelegationKey,
+  requestErrorMessage,
+  type DeleteDelegationMeta,
+} from "./useDeleteDelegation"
 export type { Resource } from "./useListResources"
 export type { Provider } from "./useListProviders"
 export type { ProviderLink } from "./useListProviderLinks"

@@ -8,13 +8,21 @@ that's unknown, disabled or has no Globus domain, comes back to the sign in page
 ?error=<code> instead.
 The redirect uri is the one the client was built with.  Without one the link leaves it out,
 and the server sends the login back to its own REDIRECT_URI.
+A gateway's client_return_uri and client_name are passed on; a return uri needs a name.
  */
+export type LoginClient = { returnUri?: string; clientName?: string }
+
 export function loginHref(
   institutionId: string,
-  redirectUri: string | null = __REDIRECT_URI__
+  redirectUri: string | null = __REDIRECT_URI__,
+  { returnUri, clientName }: LoginClient = {}
 ) {
   const params = new URLSearchParams({ idp_id: "globus_idp" })
   if (redirectUri) params.set("redirect_uri", redirectUri)
   params.set("institution", institutionId)
+  if (clientName) {
+    if (returnUri) params.set("client_return_uri", returnUri)
+    params.set("client_name", clientName)
+  }
   return `/login?${params}`
 }

@@ -8,14 +8,33 @@ import {
   CardDescription,
 } from "@/components/ui/card"
 
-import { Building2, UserRound } from "lucide-react"
-import { type ProviderLink } from "@/tms-hooks"
+import { useState } from "react"
+import { Building2, ChevronDown, Settings, UserRound } from "lucide-react"
+import { type ProviderLink, useClientState } from "@/tms-hooks"
+import {
+  delegatableClients,
+  useListClients,
+  type TClient,
+} from "@/tms-hooks/useListClients"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { UnlinkButton } from "./UnlinkButton"
+import { LinkSuccessAlert } from "./LinkSuccessAlert"
+import { Button } from "../ui/button"
 
 export function ProviderCard({
   provider,
   children,
 }: React.PropsWithChildren<{ provider: ProviderLink; identity?: string }>) {
+  // only on the card of the provider just linked
+  const { hasLinkSuccess, providerId } = useClientState()
+  const canManage = hasLinkSuccess && providerId === provider.rp_id
   return (
     <Card className="border-border/60 shadow-sm">
       <CardHeader>
@@ -38,7 +57,21 @@ export function ProviderCard({
 
       <CardContent className="space-y-4">
         <div>
-          <h2 className="text-base font-semibold">Current Delegations</h2>
+          <h2 className="text-base font-semibold">
+            Current Delegations{" "}
+            {canManage && (
+              <LinkSuccessAlert
+                trigger={
+                  <Button variant="outline" size="sm" className="ml-1">
+                    <Settings />
+                    Manage
+                  </Button>
+                }
+              />
+            )}{" "}
+            <SelectClientMenu provider={provider} />
+          </h2>
+
           <p className="text-sm text-muted-foreground">
             View and manage delegations associated with this resource provider.
           </p>
@@ -47,5 +80,67 @@ export function ProviderCard({
         {children}
       </CardContent>
     </Card>
+  )
+}
+
+// delegate this link to any enabled client except the portal's own
+function SelectClientMenu({ provider }: { provider: ProviderLink }) {
+  const { data: clients, isPending, isError } = useListClients()
+  const availableClients = delegatableClients(clients)
+  const [picked, setPicked] = useState<TClient | null>(null)
+
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button variant="outline" size="sm" className="ml-1">
+              Select Client <ChevronDown />
+            </Button>
+          }
+        />
+        <DropdownMenuContent className="w-fit">
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Delegate to a client</DropdownMenuLabel>
+            {isPending && (
+              <DropdownMenuItem disabled>Loading clients…</DropdownMenuItem>
+            )}
+            {isError && (
+              <DropdownMenuItem disabled>
+                The clients couldn&apos;t be loaded
+              </DropdownMenuItem>
+            )}
+            {!isPending && !isError && availableClients.length === 0 && (
+              <DropdownMenuItem disabled>
+                No clients are available
+              </DropdownMenuItem>
+            )}
+            {availableClients.map((client) => (
+              <DropdownMenuItem
+                key={client.id}
+                onClick={() => setPicked(client)}
+              >
+                {client.name}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {picked && (
+        <LinkSuccessAlert
+          key={picked.id}
+          target={{
+            clientName: picked.name,
+            providerId: provider.rp_id,
+            providerName: provider.resource_provider_name,
+            rpAccount: provider.rp_account,
+          }}
+          open
+          onOpenChange={(open) => {
+            if (!open) setPicked(null)
+          }}
+        />
+      )}
+    </>
   )
 }

@@ -133,6 +133,15 @@ update identity_providers
  where id = 'globus';
 ```
 
+## Configure client delegation
+After linking a provider, a user delegates it to a client from the provider card's Select
+Client menu.  The menu lists every enabled client, whatever provider it is registered for,
+except the portal's own `tms` client; disabled clients are left out.
+Each delegation's Open Linked Gateway button goes to the `client_return_uri` the gateway passed,
+for the client the user came from, or else to the origin of the client's first http(s) allowed
+redirect (ordered by `created`, then `uri`).  A client with none shows "Client has no specified
+URI." instead.
+
 ## Run
 Set the url logins return to, unless the UI was built with one (see
 [Build the UI](#build-the-ui-only-if-you-want-to-run-the-ui-locally)).  The server won't start
