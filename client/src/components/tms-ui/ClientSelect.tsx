@@ -59,10 +59,8 @@ export function ClientSelect() {
                   <DropdownMenuItem
                     key={client.id}
                     render={
-                      // only the client: a client_return_uri (and with it the "Return
-                      // to Science Gateway" button) comes only from the gateway itself
                       <a
-                        href={`/?client_name=${encodeURIComponent(client.name)}`}
+                        href={`/?client_return_uri=${encodeURIComponent(client.uri)}&client_name=${encodeURIComponent(client.name)}`}
                       >
                         {client.name} ({client.uri})
                       </a>

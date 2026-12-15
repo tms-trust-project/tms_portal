@@ -145,7 +145,7 @@ describe("link identity modal", () => {
   })
 
   test("shows no return button for a client the gateway didn't pass a return uri for", async () => {
-    // what the client picker sends: the client only
+    // a gateway that sends only its client_name
     renderModal({ clientReturnUri: null })
 
     fireEvent.click(
