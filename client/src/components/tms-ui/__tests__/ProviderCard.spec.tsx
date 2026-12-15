@@ -93,7 +93,6 @@ describe("ProviderCard", () => {
 function client(fields: {
   id: string
   name: string
-  rp_id: string | null
   enabled?: boolean
 }) {
   return {
@@ -114,18 +113,14 @@ describe("ProviderCard Select Client", () => {
   beforeEach(() => window.history.replaceState({}, "", "/"))
   afterEach(() => delegations.clear())
 
-  test("lists the enabled clients registered for the card's provider", async () => {
+  test("lists every enabled client except the portal's own", async () => {
     const user = userEvent.setup()
     serveClients([
-      client({ id: "linktest", name: "Link Test", rp_id: "tacc" }),
-      client({ id: "nouri", name: "No Uri Gateway", rp_id: "tacc" }),
-      client({
-        id: "elsewhere",
-        name: "Other Provider Gateway",
-        rp_id: "other",
-      }),
-      client({ id: "tms", name: "Tms Service", rp_id: null }),
-      client({ id: "retired", name: "Retired", rp_id: "tacc", enabled: false }),
+      client({ id: "linktest", name: "Link Test" }),
+      client({ id: "nouri", name: "No Uri Gateway" }),
+      client({ id: "elsewhere", name: "Other Provider Gateway" }),
+      client({ id: "tms", name: "Tms Service" }),
+      client({ id: "retired", name: "Retired", enabled: false }),
     ])
     renderWithQueryClient(<ProviderCard provider={providerLink} />)
 
@@ -133,7 +128,7 @@ describe("ProviderCard Select Client", () => {
 
     expect(
       (await screen.findAllByRole("menuitem")).map((item) => item.textContent)
-    ).toEqual(["Link Test", "No Uri Gateway"])
+    ).toEqual(["Link Test", "No Uri Gateway", "Other Provider Gateway"])
   })
 
   test("picking a client opens the delegation for it and this card's account", async () => {
@@ -187,7 +182,7 @@ describe("ProviderCard Select Client", () => {
   test("a client without allowed redirects is delegated without a gateway button", async () => {
     const user = userEvent.setup()
     serveClients([
-      client({ id: "nouri", name: "No Uri Gateway", rp_id: "tacc" }),
+      client({ id: "nouri", name: "No Uri Gateway" }),
     ])
     renderWithQueryClient(<ProviderCard provider={providerLink} />)
 
@@ -248,12 +243,13 @@ describe("ProviderCard Select Client", () => {
 
   test.each([
     [
-      "no client is registered for the provider",
+      "no client is available",
       () =>
         serveClients([
-          client({ id: "elsewhere", name: "Elsewhere", rp_id: "other" }),
+          client({ id: "tms", name: "Tms Service" }),
+          client({ id: "retired", name: "Retired", enabled: false }),
         ]),
-      "No clients are registered for this provider",
+      "No clients are available",
     ],
     [
       "the clients can't be loaded",
