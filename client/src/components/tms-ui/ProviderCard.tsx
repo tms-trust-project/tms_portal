@@ -12,7 +12,7 @@ import { useState } from "react"
 import { Building2, ChevronDown, Settings, UserRound } from "lucide-react"
 import { type ProviderLink, useClientState } from "@/tms-hooks"
 import {
-  clientsForProvider,
+  delegatableClients,
   useListClients,
   type TClient,
 } from "@/tms-hooks/useListClients"
@@ -83,10 +83,10 @@ export function ProviderCard({
   )
 }
 
-// delegate this link to an enabled client registered for the provider
+// delegate this link to any enabled client except the portal's own
 function SelectClientMenu({ provider }: { provider: ProviderLink }) {
   const { data: clients, isPending, isError } = useListClients()
-  const providerClients = clientsForProvider(clients, provider.rp_id)
+  const availableClients = delegatableClients(clients)
   const [picked, setPicked] = useState<TClient | null>(null)
 
   return (
@@ -110,12 +110,12 @@ function SelectClientMenu({ provider }: { provider: ProviderLink }) {
                 The clients couldn&apos;t be loaded
               </DropdownMenuItem>
             )}
-            {!isPending && !isError && providerClients.length === 0 && (
+            {!isPending && !isError && availableClients.length === 0 && (
               <DropdownMenuItem disabled>
-                No clients are registered for this provider
+                No clients are available
               </DropdownMenuItem>
             )}
-            {providerClients.map((client) => (
+            {availableClients.map((client) => (
               <DropdownMenuItem
                 key={client.id}
                 onClick={() => setPicked(client)}
