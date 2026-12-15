@@ -97,14 +97,6 @@ impl DelegationRepository for PostgresDelegationRepository {
                 .execute(&self.db_pool)
                 .await?;
 
-        // if result.rows_affected() == 0 {
-        //     return Err(NotFound(format!(
-        //         "Delegation id {} not found for client/identity",
-        //         delegation_id
-        //     ))
-        //     .into());
-        // }
-
         Ok(())
     }
 }
