@@ -20,6 +20,15 @@ export const isSelectableClient = (
   client: TClient
 ): client is TSelectableClient => client.enabled && !!client.uri
 
+// the portal's own client: a user links and delegates for other clients, never for it
+export const PORTAL_CLIENT_ID = "tms"
+
+// the clients a user who came straight to the portal can link for (Add Provider's
+// menu): every enabled client but the portal's own, with or without a uri.  A client
+// without a uri just has no "Return to Science Gateway" button.
+export const isLinkableClient = (client: TClient) =>
+  client.enabled && client.id !== PORTAL_CLIENT_ID
+
 const fetchClients = async () => {
   const { data } = await httpClient.get<{ result: TClient[] }>("/clients")
   return data?.result

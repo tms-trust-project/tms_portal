@@ -1,4 +1,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { http, HttpResponse } from "msw"
+import { server } from "@/stubs/server"
 import { initializeCollections } from "@/stubs/handlers"
 import { LinkIdentityModal } from "../LinkIdentityModal"
 import { renderWithQueryClient } from "./renderWithQueryClient"
@@ -40,6 +43,30 @@ function renderModal({
   window.history.replaceState({}, "", `/?${params}`)
 
   return renderWithQueryClient(<LinkIdentityModal />).queryClient
+}
+
+// the state a provider's Connect/Refresh link carries through the provider's login
+function linkState(button: HTMLElement) {
+  const url = new URL(button.getAttribute("href") ?? "", window.location.origin)
+  expect(url.pathname).toBe("/resources/providers/authorize")
+  return JSON.parse(url.searchParams.get("state") ?? "null")
+}
+
+// a GET /clients entry
+function client(fields: {
+  id: string
+  name: string
+  uri?: string | null
+  enabled?: boolean
+}) {
+  return {
+    description: null,
+    uri: null,
+    enabled: true,
+    created: "2026-11-01T00:00:00+00:00",
+    updated: "2026-11-01T00:00:00+00:00",
+    ...fields,
+  }
 }
 
 describe("link identity modal", () => {
@@ -100,26 +127,139 @@ describe("link identity modal", () => {
     expect(await screen.findByRole("dialog")).toBeInTheDocument()
   })
 
-  test("a user who came straight to the portal can link a provider", async () => {
+  test("a user who came straight to the portal can link without a client", async () => {
+    const user = userEvent.setup()
     window.history.replaceState({}, "", "/")
     renderWithQueryClient(<LinkIdentityModal />)
 
-    fireEvent.click(screen.getByRole("button", { name: /Add Provider/i }))
-    const refresh = await screen.findByRole("button", { name: /refresh/i })
-    const url = new URL(
-      refresh.getAttribute("href") ?? "",
-      window.location.origin
+    await user.click(screen.getByRole("button", { name: /Add Provider/i }))
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Link without a client" })
     )
-    expect(url.pathname).toBe("/resources/providers/authorize")
-    expect(url.searchParams.get("provider_id")).toBe("tacc")
-    const state = JSON.parse(url.searchParams.get("state") ?? "null")
+    const refresh = await screen.findByRole("button", { name: /refresh/i })
+    const state = linkState(refresh)
     expect(state).toMatchObject({ result: "success", providerId: "tacc" })
     expect(state.clientName).toBeUndefined()
     expect(state.returnUri).toBeUndefined()
+    expect(screen.queryByText(/For client/)).not.toBeInTheDocument()
     expect(
       screen.queryByRole("button", { name: "Return to Science Gateway" })
     ).not.toBeInTheDocument()
   })
+
+  test("Add Provider lists the enabled clients but the portal's own, for a direct login", async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.get("/clients", () =>
+        HttpResponse.json({
+          status: "200 OK",
+          result: [
+            client({
+              id: "linktest",
+              name: "Link Test",
+              uri: "http://localhost:8000",
+            }),
+            client({ id: "nouri", name: "No Uri Gateway", uri: null }),
+            client({ id: "tms", name: "Tms Service", uri: null }),
+            client({ id: "retired", name: "Retired", enabled: false }),
+          ],
+        })
+      )
+    )
+    window.history.replaceState({}, "", "/")
+    renderWithQueryClient(<LinkIdentityModal />)
+
+    // no dialog on its own
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: /Add Provider/i }))
+
+    expect(
+      (await screen.findAllByRole("menuitem")).map((item) => item.textContent)
+    ).toEqual([
+      "Link Test (http://localhost:8000)",
+      "No Uri Gateway",
+      "Link without a client",
+    ])
+  })
+
+  test("picking a client opens the dialog for it and carries it through the link", async () => {
+    const user = userEvent.setup()
+    window.history.replaceState({}, "", "/")
+    renderWithQueryClient(<LinkIdentityModal />)
+
+    await user.click(screen.getByRole("button", { name: /Add Provider/i }))
+    await user.click(await screen.findByRole("menuitem", { name: /Link Test/ }))
+
+    expect(await screen.findByRole("dialog")).toBeInTheDocument()
+    expect(screen.getByText("For client Link Test")).toBeInTheDocument()
+    const state = linkState(
+      await screen.findByRole("button", { name: /refresh/i })
+    )
+    expect(state).toMatchObject({
+      result: "success",
+      providerId: "tacc",
+      clientName: "Link Test",
+      returnUri: "http://localhost:8000",
+    })
+    // the user didn't come from the gateway, so the link dialog offers no way back to it
+    expect(
+      screen.queryByRole("button", { name: "Return to Science Gateway" })
+    ).not.toBeInTheDocument()
+  })
+
+  test("a picked client without a uri goes through the link without a return uri", async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.get("/clients", () =>
+        HttpResponse.json({
+          status: "200 OK",
+          result: [client({ id: "nouri", name: "No Uri Gateway", uri: null })],
+        })
+      )
+    )
+    window.history.replaceState({}, "", "/")
+    renderWithQueryClient(<LinkIdentityModal />)
+
+    await user.click(screen.getByRole("button", { name: /Add Provider/i }))
+    await user.click(
+      await screen.findByRole("menuitem", { name: "No Uri Gateway" })
+    )
+
+    const state = linkState(
+      await screen.findByRole("button", { name: /refresh/i })
+    )
+    expect(state.clientName).toBe("No Uri Gateway")
+    expect(state.returnUri).toBeUndefined()
+  })
+
+  test.each([
+    [
+      "no clients are registered",
+      HttpResponse.json({ status: "200 OK", result: [] }),
+      "No clients are registered",
+    ],
+    [
+      "the clients can't be loaded",
+      HttpResponse.json({}, { status: 500 }),
+      "The clients couldn't be loaded",
+    ],
+  ])(
+    "still offers linking without a client when %s",
+    async (_, response, message) => {
+      const user = userEvent.setup()
+      server.use(http.get("/clients", () => response))
+      window.history.replaceState({}, "", "/")
+      renderWithQueryClient(<LinkIdentityModal />)
+
+      await user.click(screen.getByRole("button", { name: /Add Provider/i }))
+
+      expect(await screen.findByText(message)).toBeInTheDocument()
+      await user.click(
+        screen.getByRole("menuitem", { name: "Link without a client" })
+      )
+      expect(await screen.findByRole("dialog")).toBeInTheDocument()
+    }
+  )
 
   test("ignores a state that isn't JSON", async () => {
     window.history.replaceState({}, "", "/?state=opaque-client-state")
