@@ -135,11 +135,8 @@ update identity_providers
 
 ## Configure client delegation
 After linking a provider, a user delegates it to a client from the provider card's Select
-Client menu.  The menu lists the enabled clients whose `rp_id` is that provider, and no seed
-or migration sets it, so set it for each gateway client:
-```
-update clients set rp_id = 'tacc' where client_id = '<client_id>';
-```
+Client menu.  The menu lists every enabled client, whatever provider it is registered for,
+except the portal's own `tms` client; disabled clients are left out.
 Each delegation's Open Linked Gateway button goes to the `client_return_uri` the gateway passed,
 for the client the user came from, or else to the origin of the client's first http(s) allowed
 redirect (ordered by `created`, then `uri`).  A client with none shows "Client has no specified
