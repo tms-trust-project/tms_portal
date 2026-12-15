@@ -14,11 +14,10 @@ const deleteDelegation = async ({
   )
 }
 
-// every revoke's mutation key starts with this, so a listing can find failed revokes in
-// the mutation cache after the card that started one is gone (see DelegationsListing)
+// prefix of every revoke's mutation key
 export const deleteDelegationKey = ["deleteDelegation"] as const
 
-// what a revoke's mutation carries, for showing its failure once its card is gone
+// a revoke's mutation meta
 export type DeleteDelegationMeta = {
   id: number
   clientName: string
@@ -39,14 +38,13 @@ export const useDeleteDelegation = ({
     mutationKey: [...deleteDelegationKey, id],
     meta: { id, clientName, rpId } satisfies DeleteDelegationMeta,
     mutationFn: () => deleteDelegation({ clientName, id }),
-    // refresh after a failure too: a request that errored may still have deleted the
-    // delegation (or it was already gone), and the list must show what the server has
+    // refresh after a failure too: the delete may still have happened
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: ["delegations"] }),
   })
 }
 
-// a short reason for a failed request (revoke, disconnect), for the alerts that report it
+// a short reason for a failed request
 export function requestErrorMessage(error: unknown): string {
   if (isAxiosError(error)) {
     if (!error.response) return "the server didn't answer"

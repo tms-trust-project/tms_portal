@@ -28,11 +28,7 @@ import {
 import { Button } from "../ui/button"
 import { Spinner } from "../ui/spinner"
 
-/*
-A delegation's client gateway: the gateway's own client_return_uri for the client it sent
-the user from, else the origin of the client's first http(s) allowed redirect.  "unknown"
-until the client's details load (or if they fail).
- */
+// the gateway's return uri for its own client, else the client's first http(s) redirect
 function useClientGatewayUri(
   delegation: Delegation
 ): string | "none" | "unknown" {
@@ -50,8 +46,7 @@ function useClientGatewayUri(
   return gatewayUriFromRedirects(details?.allowed_redirects) ?? "none"
 }
 
-// revocable: false leaves out Revoke, and returnable: false leaves out Open Linked Gateway
-// (or its no-URI note); the delegation dialog passes both
+// the delegation dialog passes revocable and returnable false
 export function DelegationCard({
   delegation,
   revocable = true,
@@ -119,8 +114,7 @@ export function DelegationCard({
       </CardHeader>
 
       <CardContent className="space-y-3">
-        {/* the list refreshes after a failure too, so a delegation that's still shown is
-            still on record: the revoke didn't happen */}
+        {/* still listed after a refresh, so the revoke didn't happen */}
         {isError && (
           <Alert variant="destructive">
             <CircleAlert />
@@ -163,11 +157,7 @@ function formatDate(value: string) {
       }).format(date)
 }
 
-/*
-A provider card's delegations: the ones of that provider and account.  /delegations lists
-all of the user's delegations, so without a provider every card would show every one.
-Leaving both out lists them all.
- */
+// a provider card's delegations; without filters, all of them
 export function DelegationsListing({
   providerId,
   rpAccount,
@@ -215,12 +205,7 @@ export function DelegationsListing({
   )
 }
 
-/*
-A revoke whose request failed, but whose delegation is no longer listed once the list has
-refreshed: the server did revoke it (or it was already gone) and still reported an error.
-Its card is gone with it, so the error is reported here instead, from the mutation cache,
-until it's dismissed.
- */
+// failed revokes whose delegation is gone anyway (revoked, then errored)
 function RevokedWithErrorNotices({
   providerId,
   listedIds,

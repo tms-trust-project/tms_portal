@@ -33,9 +33,7 @@ export function LinkIdentityModal() {
   const { data: providerLinkList } = useListProviderLinks()
 
   const { returnUri, clientName, hasLinkSuccess } = useClientState()
-  // the client the links are for, when the url names one (a gateway, or the return from
-  // a link).  A user who came straight to the portal links without one, and picks the
-  // client to delegate to on the provider's card afterwards.
+  // the url's client, if any; a direct visit picks one on the provider card later
   const linkClient = { clientName, returnUri }
 
   const linkedProviderIds = new Set(

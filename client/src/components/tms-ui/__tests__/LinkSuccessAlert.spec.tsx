@@ -118,8 +118,7 @@ describe("LinkSuccessAlert", () => {
     expect(search.has("state")).toBe(false)
     expect(search.get("client_return_uri")).toBe(returnUri)
     expect(search.get("client_name")).toBe("Link Test")
-    // the open dialog still shows the link and the new delegation, without the way back
-    // (that's on the provider's card)
+    // the dialog keeps the link and shows the delegation, without the way back
     expect(screen.getByText(/jarosenb@tacc/)).toBeInTheDocument()
     expect(await screen.findByText("Link Test")).toBeInTheDocument()
     expect(

@@ -1,8 +1,6 @@
 import { readLinkState } from "@/lib/linkState"
 
-// The return uri ends up in "Open Linked Gateway" links and in new URL() calls, so
-// only an absolute http(s) url is kept: a malformed one would throw, and a javascript: one
-// would run when clicked.
+// only absolute http(s): it goes into links and new URL()
 export function parseReturnUri(
   uri: string | null | undefined
 ): string | undefined {
@@ -13,7 +11,7 @@ export function parseReturnUri(
 
 export function useClientState() {
   const searchParams = new URLSearchParams(window.location.search)
-  // readLinkState ignores a state that isn't ours, e.g. another app's opaque OAuth2 state
+  // ignores another app's OAuth2 state
   const stateParamJSON = readLinkState(window.location.search)
 
   const returnUri = parseReturnUri(

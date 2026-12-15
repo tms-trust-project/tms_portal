@@ -26,13 +26,7 @@ export function readLinkState(search: string): LinkState | null {
   }
 }
 
-/*
-drops ?state= from the address bar, so a reload doesn't report the link again.  A link a
-gateway started carries that gateway only in the state, so the gateway's return uri and
-name, when given, go back in the url as client_return_uri and client_name: the page still
-knows which gateway the user came from (and can send them back), it just stops reporting
-the link.
- */
+// drop ?state=, keeping the gateway as client_return_uri and client_name
 export function clearLinkState({
   returnUri,
   clientName,

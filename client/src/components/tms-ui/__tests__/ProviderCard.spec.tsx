@@ -74,7 +74,7 @@ describe("ProviderCard", () => {
       </>
     )
 
-    // wait for the linked card's button, so the other card has had the same data to render
+    // wait until both cards have the data
     await screen.findByRole("button", { name: /Manage/ })
     expect(screen.getAllByRole("button", { name: /Manage/ })).toHaveLength(1)
   })

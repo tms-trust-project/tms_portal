@@ -300,7 +300,7 @@ describe("delegations listing", () => {
     delegations.create(testDelegation)
     server.use(
       http.delete("/delegations/:clientName/:id", ({ params }) => {
-        // the delete happens, then the connection drops (as when the server panics)
+        // deleted, then the connection drops
         delegations.delete((q) => q.where({ id: Number(params.id) }))
         return HttpResponse.error()
       })

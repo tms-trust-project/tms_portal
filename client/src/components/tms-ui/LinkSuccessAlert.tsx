@@ -27,8 +27,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { DelegationCard } from "./DelegationsListing"
 import { clearLinkState } from "@/lib/linkState"
 
-// the delegation to offer, when it doesn't come from the url: a client picked on a
-// provider's card, for that provider and account
+// a client picked on a provider card
 export type DelegationTarget = {
   clientName: string
   providerId: string
@@ -47,8 +46,7 @@ export function LinkSuccessAlert({
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }) {
-  // read once: once the delegation succeeds the link state leaves the url (below), and the
-  // open dialog must keep showing the same link and client
+  // read once: the link state leaves the url after delegating
   const currentClientState = useClientState()
   const [urlState] = useState(currentClientState)
   const { clientName, providerId, providerName } = target ?? urlState
@@ -89,9 +87,7 @@ export function LinkSuccessAlert({
   useEffect(() => {
     if (isSuccess && !target) clearLinkState({ returnUri, clientName })
   }, [isSuccess, returnUri, clientName, target])
-  // the delegation needs the client and the account; the return uri only names the
-  // gateway in the text (the way back is the Open Linked Gateway button on the provider
-  // card's delegations)
+  // the return uri only names the gateway in the text
   if (!mostRecentProvider || !clientName) return null
 
   // useClientState only returns an absolute http(s) returnUri, so this can't throw

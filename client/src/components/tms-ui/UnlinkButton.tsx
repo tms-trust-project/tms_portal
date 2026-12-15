@@ -5,10 +5,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { CircleAlert, Unplug } from "lucide-react"
 import { requestErrorMessage, useUnlinkProvider } from "@/tms-hooks"
 
-/*
-Disconnect removes the provider link.  The list refreshes either way; a link that's still
-shown after a failure is still on record, so the failure is shown under the button.
- */
+// a failed disconnect is shown under the button
 export function UnlinkButton({
   providerLinkId,
 }: React.PropsWithChildren<{ providerLinkId: number }>) {

@@ -32,8 +32,7 @@ export function ProviderCard({
   provider,
   children,
 }: React.PropsWithChildren<{ provider: ProviderLink; identity?: string }>) {
-  // only after linking an identity for a gateway, the same case LinkSuccessAlert handles,
-  // and only on the card of the provider just linked: the dialog delegates that provider
+  // only on the card of the provider just linked
   const { hasLinkSuccess, providerId } = useClientState()
   const canManage = hasLinkSuccess && providerId === provider.rp_id
   return (
@@ -84,12 +83,7 @@ export function ProviderCard({
   )
 }
 
-/*
-Delegates this provider link to a client: the enabled clients registered for the provider
-(clients.rp_id).  Picking one opens the delegation dialog for that client and this card's
-account.  The server only delegates after a recent login to the provider, so an old link
-may have to be refreshed first (the dialog then reports the error).
- */
+// delegate this link to an enabled client registered for the provider
 function SelectClientMenu({ provider }: { provider: ProviderLink }) {
   const { data: clients, isPending, isError } = useListClients()
   const providerClients = clientsForProvider(clients, provider.rp_id)

@@ -112,8 +112,7 @@ describe("link identity modal", () => {
     window.history.replaceState({}, "", "/")
     renderWithQueryClient(<LinkIdentityModal />)
 
-    // Add Provider opens the dialog directly: the client is picked on the provider's
-    // card after the link
+    // a direct visit links without a client
     fireEvent.click(screen.getByRole("button", { name: /Add Provider/i }))
     const state = linkState(
       await screen.findByRole("button", { name: /refresh/i })
