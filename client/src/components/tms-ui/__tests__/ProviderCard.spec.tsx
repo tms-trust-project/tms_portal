@@ -90,11 +90,7 @@ describe("ProviderCard", () => {
 })
 
 // a GET /clients entry
-function client(fields: {
-  id: string
-  name: string
-  enabled?: boolean
-}) {
+function client(fields: { id: string; name: string; enabled?: boolean }) {
   return {
     enabled: true,
     created: "2026-11-01T00:00:00+00:00",
@@ -181,9 +177,7 @@ describe("ProviderCard Select Client", () => {
 
   test("a client without allowed redirects is delegated without a gateway button", async () => {
     const user = userEvent.setup()
-    serveClients([
-      client({ id: "nouri", name: "No Uri Gateway" }),
-    ])
+    serveClients([client({ id: "nouri", name: "No Uri Gateway" })])
     renderWithQueryClient(<ProviderCard provider={providerLink} />)
 
     await user.click(screen.getByRole("button", { name: /Select Client/ }))
