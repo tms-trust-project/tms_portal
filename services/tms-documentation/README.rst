@@ -15,9 +15,9 @@ operating system).
 2. Install the Read the Docs theme ``pip install sphinx-rtd-theme``
 3. Fork the repository to your personal Github account.
 4. Copy the repo from your account to your local system (using your favorite method: HTTPS, SSH, the Github CLI, or the Github Desktop app).
-5. Navigate to the repo directory on your local system
+5. Navigate to ``services/tms-documentation`` within the repo on your local system
 6. Build the repo using ``make html`` (Mac/Linux) or ``make.bat html`` (Windows).
-7. Open the file ``[name of local repo]/build/html/index.html`` in your browser.
+7. Open the file ``[name of local repo]/services/tms-documentation/build/html/index.html`` in your browser.
 
 Note that if you replace step 1 above with ``pip install sphinx-autobuild``, you can use
 ``make livehtml`` which will start a server that watches for source changes and will
