@@ -5,7 +5,7 @@ stack.yaml).  A field renamed on one side and not
 the other (as ipd_config became idp_config) fails here, rather than the sign in card
 silently dropping every institution.
  */
-import spec from "../../../specs/tms-api-openapi.yaml?raw"
+import spec from "../../../../specs/tms-api-openapi.yaml?raw"
 import type { GlobusConfiguration, Institution } from "./useListInstitutions"
 
 type Schema = { required: string[]; properties: string[] }
