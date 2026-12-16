@@ -11,7 +11,7 @@ async function enableMocking() {
     return
   }
 
-  const { worker } = await import("./stubs/browser")
+  const { worker } = await import("./stubs/browser.ts")
   cookieStore.set("msw-jwt", "01001")
 
   // `worker.start()` returns a Promise that resolves

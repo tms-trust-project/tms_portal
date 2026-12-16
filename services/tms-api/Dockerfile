@@ -10,16 +10,16 @@ ENV REDIRECT_URI=${REDIRECT_URI}
 ARG PNPM_VERSION=12.6.0
 RUN npm install -g pnpm@${PNPM_VERSION}
 
-WORKDIR /client
+WORKDIR /tms-ui
 
-COPY ./client/package.json \
-     ./client/pnpm-lock.yaml \
-     ./client/pnpm-workspace.yaml \
+COPY ./services/tms-ui/package.json \
+     ./services/tms-ui/pnpm-lock.yaml \
+     ./services/tms-ui/pnpm-workspace.yaml \
      ./
 
 RUN pnpm install --frozen-lockfile
 
-COPY ./client/ ./
+COPY ./services/tms-ui/ ./
 
 RUN pnpm run build
 
@@ -50,9 +50,9 @@ COPY --from=rust-build \
     /usr/local/bin/${SERVICE_NAME}
 
 # the server serves the UI from dist/ relative to its working directory (main.rs)
-WORKDIR /usr/local/client
+WORKDIR /usr/local/tms-ui
 
-COPY --from=node-build /client/dist ./dist
+COPY --from=node-build /tms-ui/dist ./dist
 
 ENV RUST_LOG=debug,shared=debug
 ENV SERVICE_NAME=${SERVICE_NAME}

@@ -35,7 +35,7 @@ mind the trailing slash).  It comes from `REDIRECT_URI`, in one of two places:
   `redirect_uri`, which then wins over the server's.
 
 ```
-cd client
+cd services/tms-ui
 pnpm install
 pnpm build                                  # uses the server's REDIRECT_URI
 REDIRECT_URI=http://localhost:8080/ pnpm build   # or builds the url in
@@ -49,7 +49,7 @@ REDIRECT_URI=https://<portal host>/ scripts/setupClient.sh
 
 The portal serves the UI from `dist/` in its working directory.  If you're running from the
 top level of the git repo, create a symlink:
-`ln -s ./client/dist/ ./dist`
+`ln -s ./services/tms-ui/dist/ ./dist`
 
 The portal's docker image builds the UI itself.  The `REDIRECT_URI` build arg is optional, as
 above.  The `api` component's `build` command in `stack.yaml` passes `vars.tms-redirect-uri`
