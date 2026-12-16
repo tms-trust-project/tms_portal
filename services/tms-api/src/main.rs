@@ -45,6 +45,7 @@ use tower_http::services::{ServeDir, ServeFile};
 use tower_http::trace::TraceLayer;
 use tracing::instrument;
 use utoipa::OpenApi;
+use utoipa_swagger_ui::SwaggerUi;
 use uuid::Uuid;
 
 #[tokio::main]
@@ -168,7 +169,7 @@ async fn main() -> anyhow::Result<()> {
     let oauth_router: Router<AppState> = oauth_router().await.into();
     let resources_router: Router<AppState> = resources_router().await.into();
     let well_known_router: Router<AppState> = well_known_router().await.into();
-    let openapi_json = ApiDoc::openapi().to_json()?;
+    let openapi = ApiDoc::openapi();
 
     // build our application with a single route
     let app = Router::new()
@@ -187,13 +188,7 @@ async fn main() -> anyhow::Result<()> {
         }))
         .layer(TraceLayer::new_for_http())
         .with_state(state)
-        .route(
-            "/api-docs/openapi.json",
-            axum::routing::get(move || {
-                let openapi_json = openapi_json.clone();
-                async move { ([("content-type", "application/json")], openapi_json) }
-            }),
-        )
+        .merge(SwaggerUi::new("/docs").url("/docs/openapi.json", openapi))
         .nest_service("/debug", ServeFile::new("dist/debug.html"))
         .nest_service("/assets", ServeDir::new("dist/assets"))
         .fallback_service(ServeDir::new("dist/").not_found_service(not_found.into_service()))
