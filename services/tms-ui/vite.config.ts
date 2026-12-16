@@ -42,13 +42,13 @@ export default defineConfig(({ command }) => {
     },
     // Under Vitest only, also allow the repo's specs/ folder, where the contract test
     // (useListInstitutions.contract.test.ts) reads the server's OpenAPI spec.  The dev
-    // server keeps Vite's default and can't read files outside client/.
+    // server keeps Vite's default and can't read files outside services/tms-ui/.
     ...(process.env.VITEST && {
       server: {
         fs: {
           allow: [
             searchForWorkspaceRoot(process.cwd()),
-            path.resolve(import.meta.dirname, "../specs"),
+            path.resolve(import.meta.dirname, "../../specs"),
           ],
         },
       },
