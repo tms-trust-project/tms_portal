@@ -22,8 +22,8 @@ class Api {
 // list of APIS
 var apis = [
     {
-        name: 'Portal',
-        urlTemplate: 'https://raw.githubusercontent.com/tms-trust-project/tms_portal/refs/heads/master/docs/tms_openapi.yml',
+        name: 'Core APIs',
+        urlTemplate: 'https://raw.githubusercontent.com/tms-trust-project/tms-core/refs/heads/master/specs/tms-api-openapi.yaml',
         defaultBranch: "prod",
     },
     {
