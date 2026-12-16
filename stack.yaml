@@ -146,7 +146,7 @@ components:
     aliases:
       - frontend
     labels: []
-    rootDir: client
+    rootDir: services/tms-ui
     commands:
       # builds the UI in docker for vars.tms-redirect-uri (see scripts/setupClient.sh)
       run-client: REDIRECT_URI="{{ vars.tms-redirect-uri }}" ./scripts/setupClient.sh

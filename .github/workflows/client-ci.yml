@@ -11,16 +11,15 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: client
+        working-directory: services/tms-ui
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/setup@v2
-        # the pnpm version comes from packageManager in client/package.json
         with:
           runtime: node@24
-          package-json-file: client/package.json
+          package-json-file: services/tms-ui/package.json
           cache: true
-          cache-dependency-path: client/pnpm-lock.yaml
+          cache-dependency-path: services/tms-ui/pnpm-lock.yaml
           install: false
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
