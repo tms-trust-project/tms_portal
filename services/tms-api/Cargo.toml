@@ -28,6 +28,7 @@ tower-http = { version = "0.6.8", features = ["trace", "fs"] }
 tracing = "0.1.44"
 utoipa = { workspace = true }
 utoipa-axum = "0.3.0"
+utoipa-swagger-ui = { workspace = true }
 url = "2.5.8"
 uuid = { version = "1.22.0", features = ["v4"] }
 rand = {  version = "0.10.2", features = ["thread_rng"] }

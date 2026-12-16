@@ -38,7 +38,10 @@ use super::well_known::handlers::{
 #[derive(OpenApi)]
 #[openapi(
     servers(
-        (url = "http://localhost:3000", description = "Local TMS API HTTP server"),
+        (url = "http://localhost:8080", description = "Local TMS API HTTP server"),
+        (url = "https://tms-portal-dev.savanna.tacc.cloud", description = "TMS API HTTP server in dev"),
+        (url = "https://tms-portal-staging.savanna.tacc.cloud", description = "TMS API HTTP server in staging"),
+        (url = "https://tms-portal.savanna.tacc.cloud", description = "TMS API HTTP server"),
     ),
     paths(
         add_delegation,
