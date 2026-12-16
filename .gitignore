@@ -6,3 +6,4 @@
 .run
 deploy/migrations
 /dist
+node_modules
